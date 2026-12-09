@@ -546,7 +546,7 @@ function SetupSheet({ open, onClose, micLevel, micStatus }: { open: boolean; onC
           title="Planžeta"
           value={cfg.pickId ?? ''}
           onChange={(v) => setTimerConfig({ pickId: v || null })}
-          options={picks.map((t) => ({ value: t.id, label: `${t.name} · ${t.thickness}"` }))}
+          options={picks.map((t) => ({ value: t.id, label: `${t.name} · ${t.kit ? `sada ${t.manufacturer}` : `${t.thickness}"`}` }))}
         />
         <SelectRow
           icon="tension"
@@ -554,7 +554,7 @@ function SetupSheet({ open, onClose, micLevel, micStatus }: { open: boolean; onC
           title="Napínák"
           value={cfg.tensionId ?? ''}
           onChange={(v) => setTimerConfig({ tensionId: v || null })}
-          options={tensions.map((t) => ({ value: t.id, label: `${t.name.includes(t.position) ? '' : `${t.position} `}${t.name} · ${t.thickness}"` }))}
+          options={tensions.map((t) => ({ value: t.id, label: `${t.name.includes(t.position) ? '' : `${t.position} `}${t.name} · ${t.kit ? `sada ${t.manufacturer}` : `${t.thickness}"`}` }))}
           last
         />
       </ListGroup>

@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../store/AppStore';
 import type { Belt, LockFormFactor, LockItem, Mechanism, ToolCategory, ToolItem, ToolProfile, ToolThickness, WrenchPosition } from '../../types';
 import { BELTS, FORM_FACTORS, MECHANISMS, PIN_TYPES, THICKNESSES, TOOL_CATEGORIES, TOOL_PROFILES, thicknessLabel } from '../../data/labels';
-import { BeltBadge, Button, Card, Chip, Empty, Field, GroupLabel, ListGroup, PageHeader, Segmented, Sheet } from '../../components/ui';
+import { BeltBadge, Button, Card, Chip, Empty, Field, GroupLabel, ListGroup, PageHeader, Segmented, Sheet, Switch } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 import { BindingTracker } from './BindingTracker';
-import { ToolArt } from '../../components/svg/ToolArt';
+import { KitFan, ToolArt } from '../../components/svg/ToolArt';
+import { KITS, SAMPLE_TOOL_IDS, type Kit } from '../../data/kits';
 import { effectiveTime, summarize } from '../../lib/stats';
 import { formatTime } from '../../lib/format';
 import { specFromLock } from '../sim/SimulatorPanel';
@@ -385,7 +386,10 @@ function Arsenal() {
     });
     return m;
   }, [data.solves]);
-  const groups = (Object.keys(TOOL_CATEGORIES) as ToolCategory[]).map((c) => ({ c, items: data.tools.filter((t) => t.category === c) })).filter((g) => g.items.length);
+  const [kitOpen, setKitOpen] = useState(false);
+  const kitNames = [...new Set(data.tools.map((t) => t.kit).filter((k): k is string => !!k))];
+  const loose = data.tools.filter((t) => !t.kit);
+  const groups = (Object.keys(TOOL_CATEGORIES) as ToolCategory[]).map((c) => ({ c, items: loose.filter((t) => t.category === c) })).filter((g) => g.items.length);
 
   return (
     <div>
@@ -394,7 +398,11 @@ function Arsenal() {
           Přidej své planžety a napínáky – pak uvidíš, se kterými jsi nejrychlejší.
         </Empty>
       ) : (
-        groups.map((g) => (
+        <>
+        {kitNames.map((k) => (
+          <KitCard key={k} name={k} tools={data.tools.filter((t) => t.kit === k)} usage={usage} onEdit={setEdit} />
+        ))}
+        {groups.map((g) => (
           <div key={g.c} className="mb-5">
             <h3 className="mb-2 text-xs font-semibold text-steel-400">{TOOL_CATEGORIES[g.c]}</h3>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -425,12 +433,19 @@ function Arsenal() {
               })}
             </div>
           </div>
-        ))
+        ))}
+        </>
       )}
-      <Button variant="brass" size="lg" icon="plus" className="w-full" onClick={() => setEdit(emptyTool())}>
-        Přidat nástroj
-      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button size="lg" icon="toolbox" onClick={() => setKitOpen(true)}>
+          Přidat sadu
+        </Button>
+        <Button variant="brass" size="lg" icon="plus" onClick={() => setEdit(emptyTool())}>
+          Přidat nástroj
+        </Button>
+      </div>
       <ToolForm value={edit} onClose={() => setEdit(null)} />
+      <KitSheet open={kitOpen} onClose={() => setKitOpen(false)} />
     </div>
   );
 }
@@ -551,6 +566,145 @@ function ToolForm({ value, onClose }: { value: (Omit<ToolItem, 'id' | 'createdAt
       <Field label="Poznámky">
         <textarea className="field min-h-[70px]" value={f.notes} onChange={(e) => set('notes', e.target.value)} />
       </Field>
+    </Sheet>
+  );
+}
+
+/* ─────────────────────────── Kits (e.g. a folding set) ─────────────────────────── */
+
+function KitCard({
+  name,
+  tools,
+  usage,
+  onEdit,
+}: {
+  name: string;
+  tools: ToolItem[];
+  usage: Map<string, { count: number; best: number }>;
+  onEdit: (t: ToolItem) => void;
+}) {
+  const { deleteTool, toast } = useStore();
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <div className="mb-5">
+      <GroupLabel>Sada</GroupLabel>
+      <div className="card overflow-hidden">
+        <div className="flex items-center gap-3 bg-well px-3 py-2">
+          <KitFan profiles={tools.filter((t) => t.category !== 'tension').map((t) => t.profile)} className="h-20 w-32 shrink-0" />
+          <div className="min-w-0">
+            <div className="text-[17px] font-semibold text-slate-50">{name}</div>
+            <div className="text-[13px] text-slate-400">
+              {tools.filter((t) => t.category !== 'tension').length} planžet · {tools.filter((t) => t.category === 'tension').length} napínák
+            </div>
+          </div>
+        </div>
+        {tools.map((t) => {
+          const u = usage.get(t.id);
+          return (
+            <button key={t.id} type="button" onClick={() => onEdit(t)} className="relative flex w-full items-center gap-3 px-4 py-2 text-left transition active:bg-fill">
+              <span className="flex h-9 w-14 shrink-0 items-center justify-center rounded-lg bg-well px-1">
+                <ToolArt profile={t.profile} variant="tip" className="h-full w-full" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] text-slate-50">{t.name}</span>
+                <span className="block text-[12px] text-slate-400">{t.name === TOOL_PROFILES[t.profile].label ? thicknessLabel(t.thickness) : TOOL_PROFILES[t.profile].label}</span>
+              </span>
+              <span className="text-[12px] text-slate-500">{u ? `${u.count}× · ${formatTime(u.best, { dnfLabel: '—' })}` : 'nepoužito'}</span>
+              <span className="absolute bottom-0 left-[86px] right-0 h-px bg-sep" />
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className="w-full px-4 py-3 text-center text-[15px] text-red-300"
+          onClick={() => {
+            if (!confirm) return setConfirm(true);
+            tools.forEach((t) => deleteTool(t.id));
+            toast({ icon: 'trash', title: 'Sada odebrána' });
+          }}
+        >
+          {confirm ? 'Opravdu odebrat celou sadu?' : 'Odebrat sadu'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function KitSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { data, upsertTool, deleteTool, setTimerConfig, toast } = useStore();
+  const [useInTimer, setUseInTimer] = useState(true);
+  const samples = data.tools.filter((t) => SAMPLE_TOOL_IDS.includes(t.id));
+  const [dropSamples, setDropSamples] = useState(true);
+  const add = (kit: Kit) => {
+    if (dropSamples) {
+      // keep example tools that already have attempts recorded with them
+      samples.filter((t) => !data.solves.some((sv) => sv.pickId === t.id || sv.tensionId === t.id)).forEach((t) => deleteTool(t.id));
+    }
+    const added = kit.tools.map((t) => upsertTool({ ...t, manufacturer: kit.brand, notes: '', kit: kit.name }));
+    if (useInTimer) {
+      const pick = added.find((t) => t.category === 'pick');
+      const wrench = added.find((t) => t.category === 'tension');
+      setTimerConfig({ pickId: pick?.id ?? null, tensionId: wrench?.id ?? null });
+    }
+    toast({ icon: 'toolbox', title: `${kit.name} přidána`, body: `${kit.tools.length} nástrojů ve Výbavě`, tone: 'ok' });
+    onClose();
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title="Přidat sadu">
+      <p className="mb-3 px-1 text-[15px] text-slate-400">Přidá všechny nástroje ze sady najednou. Každý si pak můžeš upravit nebo smazat.</p>
+      {KITS.map((kit) => {
+        return (
+          <div key={kit.id} className="card overflow-hidden">
+            <div className="bg-well p-2">
+              <KitFan profiles={kit.tools.filter((t) => t.category !== 'tension').map((t) => t.profile)} className="mx-auto h-36 w-full max-w-xs" />
+            </div>
+            <div className="p-4">
+              <div className="text-[17px] font-semibold text-slate-50">{kit.name}</div>
+              <p className="mt-0.5 text-[15px] text-slate-400">{kit.desc}</p>
+              <ul className="mt-3 space-y-1.5">
+                {kit.tools.map((t) => (
+                  <li key={t.name} className="flex items-center gap-3 text-[15px] text-slate-200">
+                    <span className="flex h-7 w-12 shrink-0 items-center justify-center rounded-md bg-well px-1">
+                      <ToolArt profile={t.profile} variant="tip" className="h-full w-full" />
+                    </span>
+                    {t.name}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3 flex gap-2.5 rounded-2xl bg-fill px-3.5 py-3 text-[14px] text-slate-300">
+                <Icon name="sparkles" size={16} className="mt-0.5 shrink-0 text-brass-500" />
+                <span>{kit.tip}</span>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      <div className="card mt-3 divide-y divide-sep">
+        <label className="flex items-center justify-between gap-3 px-4 py-3">
+          <span>
+            <span className="block text-[16px] text-slate-50">Používat ve Stopkách</span>
+            <span className="block text-[13px] text-slate-400">Nastaví první hák a napínák ze sady</span>
+          </span>
+          <Switch checked={useInTimer} onChange={setUseInTimer} label="Používat ve Stopkách" />
+        </label>
+        {samples.length > 0 && (
+          <label className="flex items-center justify-between gap-3 px-4 py-3">
+            <span>
+              <span className="block text-[16px] text-slate-50">Odebrat ukázkové nástroje</span>
+              <span className="block text-[13px] text-slate-400">Ty, které jsi nikdy nepoužil</span>
+            </span>
+            <Switch checked={dropSamples} onChange={setDropSamples} label="Odebrat ukázkové nástroje" />
+          </label>
+        )}
+      </div>
+      {KITS.map((kit) => {
+        const have = data.tools.some((t) => t.kit === kit.name);
+        return (
+          <Button key={kit.id} variant="brass" size="lg" icon={have ? 'check' : 'plus'} className="mt-4 w-full" disabled={have} onClick={() => add(kit)}>
+            {have ? 'Tuhle sadu už máš' : `Přidat ${kit.name.toLowerCase()}`}
+          </Button>
+        );
+      })}
     </Sheet>
   );
 }

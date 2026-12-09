@@ -86,6 +86,8 @@ export interface ToolItem {
   thickness: ToolThickness;
   position: WrenchPosition;
   notes: string;
+  /** name of the kit this tool came with, e.g. a folding set */
+  kit?: string;
   createdAt: number;
 }
 

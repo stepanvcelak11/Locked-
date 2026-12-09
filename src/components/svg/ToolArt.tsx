@@ -57,7 +57,7 @@ const TIPS: Record<string, Tip> = {
   other: { stroke: 'M0 0H18Q20.5 0 20.6 -2.6' },
 };
 
-function TipShape({ profile, scale = 1, color = STEEL }: { profile: ToolProfile; scale?: number; color?: string }) {
+export function TipShape({ profile, scale = 1, color = STEEL }: { profile: ToolProfile; scale?: number; color?: string }) {
   const t = TIPS[profile] ?? TIPS.other;
   return (
     <g transform={`scale(${scale})`}>
@@ -368,6 +368,35 @@ export function ToolMotionDemo({ guide }: { guide: ToolGuide }) {
       </motion.g>
       <path d="M22 104H44V96" fill="none" stroke={C.wrench} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />
       <Caption>{guide.motion === 'yank' ? 'zasunout, lehce zabrat napínákem, škubnout ven' : guide.motion.startsWith('rake') ? 'rychle tam a zpět, napínák jen lehce' : 'pohyb nástroje'}</Caption>
+    </svg>
+  );
+}
+
+/** A folding (jackknife) set: picks fanned out of a pocket-knife handle, like the product photo. */
+export function KitFan({ profiles, className = '' }: { profiles: ToolProfile[]; className?: string }) {
+  const px = 196;
+  const py = 92;
+  const n = profiles.length;
+  return (
+    <svg viewBox="0 0 240 120" className={className} aria-hidden="true">
+      {profiles.map((p, i) => {
+        // fan from lower-left to straight up, like the photo
+        const a = -150 + (i * 62) / Math.max(1, n - 1);
+        const len = 92 - i * 2;
+        return (
+          <g key={i} transform={`translate(${px} ${py}) rotate(${a})`}>
+            <path d={`M0 -2.4H${len - 26}L${len - 8} -1.3V1.3L${len - 26} 2.4H0Z`} fill="#b9bfcb" stroke="#7a808c" strokeWidth={0.5} />
+            <g transform={`translate(${len - 8} 0) scale(1.1)`}>
+              <TipShape profile={p} color="#9aa1ad" />
+            </g>
+          </g>
+        );
+      })}
+      <path d="M34 92Q30 84 40 82L206 78Q220 78 222 90L216 104Q212 110 200 110H48Q36 110 34 102Z" fill="#d5d9e0" stroke="#8b93a1" />
+      <path d="M100 82Q112 98 124 82" fill="#2f343c" />
+      <circle cx={204} cy={90} r={4} fill="#b9bfcb" stroke="#7a808c" />
+      <circle cx={46} cy={100} r={3} fill="#b9bfcb" stroke="#7a808c" />
+      <rect x={176} y={108} width={14} height={7} rx={2} fill="#8b93a1" />
     </svg>
   );
 }
