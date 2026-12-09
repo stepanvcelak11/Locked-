@@ -77,12 +77,7 @@ function LockVault() {
       ) : (
         groups.map((g) => (
           <div key={g.belt.id}>
-            <GroupLabel>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: g.belt.color, boxShadow: 'inset 0 0 0 1px rgba(120,120,128,0.35)' }} />
-                {g.belt.label} pás
-              </span>
-            </GroupLabel>
+            <GroupLabel dot={g.belt.color}>{g.belt.label} pás</GroupLabel>
             <ListGroup>
               {g.locks.map((l, i) => {
                 const st = stats.get(l.id)!;
@@ -92,27 +87,27 @@ function LockVault() {
                     key={l.id}
                     type="button"
                     onClick={() => setOpenId(l.id)}
-                    className="relative flex w-full items-center gap-3 px-4 py-2.5 text-left transition active:bg-fill"
+                    className="relative flex w-full items-center gap-3 px-3.5 py-3 text-left transition active:bg-fill"
                   >
-                    <LockTile belt={l.belt} photo={l.photo} />
+                    <LockTile belt={l.belt} photo={l.photo} size={44} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 text-[16px] text-slate-50">
+                      <span className="flex items-center gap-1.5 text-[16px] font-extrabold text-slate-50">
                         <span className="truncate">
                           {l.brand} {l.name}
                         </span>
                         {l.favorite && <Icon name="star" size={13} className="shrink-0 fill-brass-400 text-brass-400" />}
                       </span>
-                      <span className="block text-[13px] text-slate-400">
+                      <span className="block text-[13px] font-semibold text-slate-400">
                         {l.pins} {l.mechanism === 'disc-detainer' ? 'disků' : 'pinů'}
                         {security ? ` · ${security} bezpečnostní` : ''}
                       </span>
                     </span>
                     <span className="shrink-0 text-right">
-                      <span className="block font-mono text-[15px] font-semibold text-slate-50">{formatTime(st.best, { dnfLabel: '—' })}</span>
-                      <span className="block text-[11px] text-slate-500">rekord</span>
+                      <span className="tabular block font-mono text-[16px] font-black text-slate-50">{formatTime(st.best, { dnfLabel: '—' })}</span>
+                      <span className="block text-[11px] font-bold text-slate-500">rekord</span>
                     </span>
-                    <Icon name="chevronRight" size={16} strokeWidth={2.6} className="shrink-0 text-slate-600" />
-                    {i < g.locks.length - 1 && <span className="absolute bottom-0 left-[64px] right-0 h-px bg-sep" />}
+                    <Icon name="chevronRight" size={18} strokeWidth={3} className="shrink-0 text-slate-600" />
+                    {i < g.locks.length - 1 && <span className="absolute bottom-0 left-[70px] right-0 h-[2px] bg-sep" />}
                   </button>
                 );
               })}
@@ -141,17 +136,24 @@ function LockTile({ belt, photo, size = 36 }: { belt: Belt; photo?: string; size
   if (photo) {
     return (
       <span className="relative shrink-0" style={{ width: size, height: size }}>
-        <img src={photo} alt="" className="h-full w-full rounded-[10px] object-cover" />
-        <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--color-card)]" style={{ background: b.color }} />
+        <img src={photo} alt="" className="h-full w-full object-cover" style={{ borderRadius: size * 0.32 }} />
+        <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[var(--color-card)]" style={{ background: b.color }} />
       </span>
     );
   }
   return (
     <span
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
-      style={{ background: b.color, color: b.text, boxShadow: belt === 'white' || belt === 'black' ? 'inset 0 0 0 1px rgba(120,120,128,0.35)' : undefined }}
+      className="flex shrink-0 items-center justify-center"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.32,
+        background: b.color,
+        color: b.text,
+        boxShadow: `inset 0 -3px 0 rgba(27,21,51,0.18)${belt === 'white' || belt === 'black' ? ', inset 0 0 0 1.5px rgba(120,120,128,0.35)' : ''}`,
+      }}
     >
-      <Icon name="lock" size={20} strokeWidth={2.2} />
+      <Icon name="lock" size={Math.round(size * 0.55)} strokeWidth={2.4} />
     </span>
   );
 }
@@ -166,7 +168,7 @@ function LockDetail({ lock: l, onClose, onEdit }: { lock: LockItem | null; onClo
           {l.photo && <img src={l.photo} alt="" className="mb-3 max-h-56 w-full rounded-2xl object-cover" />}
           <div className="flex items-center gap-3">
             <LockTile belt={l.belt} photo={l.photo} />
-            <div className="min-w-0 flex-1 text-[13px] text-slate-400">
+            <div className="min-w-0 flex-1 text-[13px] font-semibold text-slate-400">
               {MECHANISMS[l.mechanism]} · {FORM_FACTORS[l.formFactor]}
               {l.keyway ? ` · ${l.keyway}` : ''}
             </div>
@@ -181,7 +183,7 @@ function LockDetail({ lock: l, onClose, onEdit }: { lock: LockItem | null; onClo
             ].map(([k, v]) => (
               <div key={k} className="rounded-2xl bg-well px-2 py-2.5">
                 <div className="text-[12px] text-slate-400">{k}</div>
-                <div className="font-mono text-[17px] font-semibold text-slate-50">{v}</div>
+                <div className="font-mono font-display text-[19px] font-semibold text-slate-50">{v}</div>
               </div>
             ))}
           </div>
@@ -196,12 +198,12 @@ function LockDetail({ lock: l, onClose, onEdit }: { lock: LockItem | null; onClo
                   <span className="text-[11px] font-bold" style={{ color: PIN_TYPES[t].color }}>
                     {PIN_TYPES[t].short}
                   </span>
-                  <span className="font-mono text-[12px] text-slate-500">{pos >= 0 ? `#${pos + 1}` : '·'}</span>
+                  <span className="font-mono text-[12px] font-semibold text-slate-500">{pos >= 0 ? `#${pos + 1}` : '·'}</span>
                 </div>
               );
             })}
           </div>
-          <p className="mt-1.5 px-1 text-[12px] text-slate-500">Nahoře typ stavítka, dole pořadí, v jakém tuhnou.</p>
+          <p className="mt-1.5 px-1 text-[12px] font-semibold text-slate-500">Nahoře typ stavítka, dole pořadí, v jakém tuhnou.</p>
 
           {l.notes && (
             <>
@@ -318,7 +320,7 @@ function LockForm({ value, onClose }: { value: (Omit<LockItem, 'id' | 'createdAt
           <Icon name="search" size={20} className="text-brass-500" />
           <span className="flex-1">
             <span className="block text-[16px] font-semibold text-slate-50">Vybrat z katalogu</span>
-            <span className="block text-[13px] text-slate-400">Master Lock, ABUS, Brinks… doplní pás, stavítka i co je uvnitř</span>
+            <span className="block text-[13px] font-semibold text-slate-400">Master Lock, ABUS, Brinks… doplní pás, stavítka i co je uvnitř</span>
           </span>
           <Icon name="chevronRight" size={16} strokeWidth={2.6} className="text-slate-600" />
         </button>
@@ -454,20 +456,20 @@ function Arsenal() {
         ))}
         {groups.map((g) => (
           <div key={g.c} className="mb-5">
-            <h3 className="mb-2 text-xs font-semibold text-steel-400">{TOOL_CATEGORIES[g.c]}</h3>
+            <GroupLabel>{TOOL_CATEGORIES[g.c]}</GroupLabel>
             <div className="grid gap-2 sm:grid-cols-2">
               {g.items.map((t) => {
                 const u = usage.get(t.id);
                 return (
                   <Card key={t.id} onClick={() => setEdit(t)} className="p-3">
-                    <div className="flex items-center gap-2 rounded-lg bg-well px-2 py-1">
+                    <div className="flex items-center gap-2 rounded-[14px] bg-well px-2 py-1">
                       <ToolArt profile={t.profile} className="h-14 min-w-0 flex-1" />
                       {t.photo && <img src={t.photo} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />}
                     </div>
                     <div className="mt-2 flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-sm font-semibold text-slate-100">{t.name}</div>
-                        <div className="text-xs text-slate-400">
+                        <div className="text-[15px] font-extrabold text-slate-50">{t.name}</div>
+                        <div className="text-xs font-semibold text-slate-400">
                           {t.manufacturer || '—'} · {TOOL_PROFILES[t.profile].label}
                         </div>
                       </div>
@@ -475,7 +477,7 @@ function Arsenal() {
                     </div>
                     <div className="mt-2 flex items-center justify-between text-[11px]">
                       <span className="rounded-md bg-well px-2 py-0.5 font-mono text-steel-300">{thicknessLabel(t.thickness)}</span>
-                      <span className="text-slate-500">
+                      <span className="font-bold text-slate-500">
                         {u ? `${u.count}× · PB ${formatTime(u.best, { dnfLabel: '—' })}` : 'nepoužito'}
                       </span>
                     </div>
@@ -644,8 +646,8 @@ function KitCard({
         <div className="flex items-center gap-3 bg-well px-3 py-2">
           <KitFan profiles={tools.filter((t) => t.category !== 'tension').map((t) => t.profile)} className="h-20 w-32 shrink-0" />
           <div className="min-w-0">
-            <div className="text-[17px] font-semibold text-slate-50">{name}</div>
-            <div className="text-[13px] text-slate-400">
+            <div className="font-display text-[20px] font-semibold leading-tight text-slate-50">{name}</div>
+            <div className="text-[13px] font-semibold text-slate-400">
               {tools.filter((t) => t.category !== 'tension').length} planžet · {tools.filter((t) => t.category === 'tension').length} napínák
             </div>
           </div>
@@ -662,17 +664,17 @@ function KitCard({
                 </span>
               )}
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] text-slate-50">{t.name}</span>
-                <span className="block text-[12px] text-slate-400">{t.name === TOOL_PROFILES[t.profile].label ? thicknessLabel(t.thickness) : TOOL_PROFILES[t.profile].label}</span>
+                <span className="block text-[15px] font-extrabold text-slate-50">{t.name}</span>
+                <span className="block text-[12px] font-semibold text-slate-400">{t.name === TOOL_PROFILES[t.profile].label ? thicknessLabel(t.thickness) : TOOL_PROFILES[t.profile].label}</span>
               </span>
-              <span className="text-[12px] text-slate-500">{u ? `${u.count}× · ${formatTime(u.best, { dnfLabel: '—' })}` : 'nepoužito'}</span>
-              <span className="absolute bottom-0 left-[86px] right-0 h-px bg-sep" />
+              <span className="text-[12px] font-bold text-slate-500">{u ? `${u.count}× · ${formatTime(u.best, { dnfLabel: '—' })}` : 'nepoužito'}</span>
+              <span className="absolute bottom-0 left-[86px] right-0 h-[2px] bg-sep" />
             </button>
           );
         })}
         <button
           type="button"
-          className="w-full px-4 py-3 text-center text-[15px] text-red-300"
+          className="w-full px-4 py-3 text-center text-[15px] font-extrabold text-red-300 active:bg-fill"
           onClick={() => {
             if (!confirm) return setConfirm(true);
             tools.forEach((t) => deleteTool(t.id));
@@ -707,7 +709,7 @@ function KitSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   };
   return (
     <Sheet open={open} onClose={onClose} title="Přidat sadu">
-      <p className="mb-3 px-1 text-[15px] text-slate-400">Přidá všechny nástroje ze sady najednou. Každý si pak můžeš upravit nebo smazat.</p>
+      <p className="mb-3 px-1 text-[15px] font-semibold text-slate-400">Přidá všechny nástroje ze sady najednou. Každý si pak můžeš upravit nebo smazat.</p>
       {KITS.map((kit) => {
         return (
           <div key={kit.id} className="card overflow-hidden">
@@ -715,8 +717,8 @@ function KitSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
               <KitFan profiles={kit.tools.filter((t) => t.category !== 'tension').map((t) => t.profile)} className="mx-auto h-36 w-full max-w-xs" />
             </div>
             <div className="p-4">
-              <div className="text-[17px] font-semibold text-slate-50">{kit.name}</div>
-              <p className="mt-0.5 text-[15px] text-slate-400">{kit.desc}</p>
+              <div className="font-display text-[19px] font-semibold text-slate-50">{kit.name}</div>
+              <p className="mt-0.5 text-[15px] font-semibold text-slate-400">{kit.desc}</p>
               <ul className="mt-3 space-y-1.5">
                 {kit.tools.map((t) => (
                   <li key={t.name} className="flex items-center gap-3 text-[15px] text-slate-200">
@@ -738,16 +740,16 @@ function KitSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       <div className="card mt-3 divide-y divide-sep">
         <label className="flex items-center justify-between gap-3 px-4 py-3">
           <span>
-            <span className="block text-[16px] text-slate-50">Používat ve Stopkách</span>
-            <span className="block text-[13px] text-slate-400">Nastaví první hák a napínák ze sady</span>
+            <span className="block text-[16px] font-bold text-slate-50">Používat ve Stopkách</span>
+            <span className="block text-[13px] font-semibold text-slate-400">Nastaví první hák a napínák ze sady</span>
           </span>
           <Switch checked={useInTimer} onChange={setUseInTimer} label="Používat ve Stopkách" />
         </label>
         {samples.length > 0 && (
           <label className="flex items-center justify-between gap-3 px-4 py-3">
             <span>
-              <span className="block text-[16px] text-slate-50">Odebrat ukázkové nástroje</span>
-              <span className="block text-[13px] text-slate-400">Ty, které jsi nikdy nepoužil</span>
+              <span className="block text-[16px] font-bold text-slate-50">Odebrat ukázkové nástroje</span>
+              <span className="block text-[13px] font-semibold text-slate-400">Ty, které jsi nikdy nepoužil</span>
             </span>
             <Switch checked={dropSamples} onChange={setDropSamples} label="Odebrat ukázkové nástroje" />
           </label>
@@ -778,20 +780,20 @@ function CatalogSheet({ open, onClose, onPick }: { open: boolean; onClose: () =>
         if (!items.length) return null;
         return (
           <div key={b.id}>
-            <GroupLabel>{b.label} pás</GroupLabel>
+            <GroupLabel dot={b.color}>{b.label} pás</GroupLabel>
             <ListGroup>
               {items.map((c, i) => (
                 <button key={c.id} type="button" onClick={() => onPick(c)} className="relative flex w-full items-start gap-3 px-4 py-2.5 text-left transition active:bg-fill">
                   <LockTile belt={c.belt} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[16px] text-slate-50">
+                    <span className="block text-[16px] font-bold text-slate-50">
                       {c.brand} {c.name}
                     </span>
-                    <span className="block text-[13px] leading-snug text-slate-400">
+                    <span className="block text-[13px] font-semibold leading-snug text-slate-400">
                       {c.pins} stavítek · {c.security}
                     </span>
                   </span>
-                  {i < items.length - 1 && <span className="absolute bottom-0 left-[64px] right-0 h-px bg-sep" />}
+                  {i < items.length - 1 && <span className="absolute bottom-0 left-[64px] right-0 h-[2px] bg-sep" />}
                 </button>
               ))}
             </ListGroup>
@@ -840,14 +842,16 @@ function NextLockCard({ onAdd }: { onAdd: (c: CatalogLock) => void }) {
   return (
     <div className="card mb-2 overflow-hidden">
       <div className="px-4 pb-2 pt-3.5" style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--tint) 14%, transparent), transparent)' }}>
-        <div className="text-[17px] font-semibold text-slate-50">Kam dál?</div>
-        <p className="text-[13px] leading-snug text-slate-400">
+        <div className="flex items-center gap-2 font-display text-[22px] font-semibold text-slate-50">
+          <Icon name="sparkles" size={22} strokeWidth={2.4} className="text-brass-500" /> Kam dál?
+        </div>
+        <p className="mt-0.5 text-[13px] font-semibold leading-snug text-slate-400">
           {levelBelt && rec.best
             ? `Zvládáš ${levelBelt.label.toLowerCase()} pás (${rec.best.brand} ${rec.best.name}). ${rec.sameLevel ? 'Na stejné úrovni můžeš zkusit:' : rec.picks.length ? 'Další krok:' : ''}`
             : 'Zámek máš „zvládnutý“, když ho otevřeš aspoň 3×. Začni tady:'}
         </p>
         {rec.almost && (
-          <p className="mt-1 text-[13px] text-brass-500">
+          <p className="mt-2 inline-block rounded-xl bg-brass-500 px-3 py-1 text-[13px] font-extrabold text-white shadow-[0_2px_0_var(--tint-shade)]">
             {rec.almost.brand} {rec.almost.name}: ještě {rec.almostLeft}× otevřít a máš ho.
           </p>
         )}
@@ -856,16 +860,18 @@ function NextLockCard({ onAdd }: { onAdd: (c: CatalogLock) => void }) {
         <button key={c.id} type="button" onClick={() => onAdd(c)} className="relative flex w-full items-start gap-3 px-4 py-2.5 text-left transition active:bg-fill">
           <LockTile belt={c.belt} />
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2 text-[16px] text-slate-50">
+            <span className="flex items-center gap-2 text-[16px] font-bold text-slate-50">
               {c.brand} {c.name} <BeltBadge belt={c.belt} size="sm" />
             </span>
-            <span className="block text-[13px] leading-snug text-slate-400">{c.teaches}</span>
+            <span className="block text-[13px] font-semibold leading-snug text-slate-400">{c.teaches}</span>
           </span>
-          <Icon name="plus" size={18} className="mt-1 shrink-0 text-brass-500" />
-          {i < rec.picks.length - 1 && <span className="absolute bottom-0 left-[64px] right-0 h-px bg-sep" />}
+          <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brass-500 text-white shadow-[0_2px_0_var(--tint-shade)]">
+            <Icon name="plus" size={17} strokeWidth={3} />
+          </span>
+          {i < rec.picks.length - 1 && <span className="absolute bottom-0 left-[64px] right-0 h-[2px] bg-sep" />}
         </button>
       ))}
-      {rec.picks.length > 0 && <p className="px-4 pb-3 pt-1 text-[12px] text-slate-500">Až ho budeš mít, klepni na něj a přidej ho do sbírky.</p>}
+      {rec.picks.length > 0 && <p className="px-4 pb-3 pt-1 text-[12px] font-semibold text-slate-500">Až ho budeš mít, klepni na něj a přidej ho do sbírky.</p>}
     </div>
   );
 }

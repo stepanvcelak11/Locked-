@@ -6,14 +6,14 @@ import { beltOf } from '../data/labels';
 
 type Variant = 'brass' | 'steel' | 'ghost' | 'danger' | 'ok' | 'outline';
 
-/* iOS button styles: filled (brass = tint), tinted grey (steel), plain (ghost). */
+/* Chunky buttons: filled ones sit on a darker 'lip' and sink when pressed. */
 const VARIANTS: Record<Variant, string> = {
-  brass: 'bg-brass-500 text-white font-semibold hover:brightness-110',
-  steel: 'bg-fill text-brass-400 font-semibold hover:bg-fill-strong',
-  ghost: 'bg-transparent text-brass-400 font-medium hover:bg-fill',
-  danger: 'bg-bad/12 text-red-300 font-semibold hover:bg-bad/20',
-  ok: 'bg-ok/15 text-emerald-300 font-semibold hover:bg-ok/25',
-  outline: 'bg-fill text-slate-100 font-semibold hover:bg-fill-strong',
+  brass: 'bg-brass-500 text-white font-extrabold lip press hover:brightness-105',
+  steel: 'bg-card text-brass-500 font-extrabold border-2 border-edge lip press [--lip:var(--color-edge)]',
+  ghost: 'bg-transparent text-brass-500 font-bold hover:bg-fill active:opacity-60',
+  danger: 'bg-bad text-white font-extrabold lip press [--lip:color-mix(in_srgb,var(--color-bad)_70%,#1b1533)]',
+  ok: 'bg-ok text-white font-extrabold lip press [--lip:color-mix(in_srgb,var(--color-ok)_70%,#1b1533)]',
+  outline: 'bg-card text-slate-100 font-extrabold border-2 border-edge lip press [--lip:var(--color-edge)]',
 };
 
 export function Button({
@@ -25,17 +25,17 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg'; icon?: IconName }) {
   const sizes = {
-    sm: 'min-h-8 px-3.5 py-1.5 text-[15px] rounded-full gap-1.5',
-    md: 'min-h-11 px-4 py-2.5 text-[16px] rounded-xl gap-2',
-    lg: 'min-h-[50px] px-5 py-3.5 text-[17px] rounded-[14px] gap-2',
+    sm: 'min-h-9 px-4 py-1.5 text-[15px] rounded-full gap-1.5',
+    md: 'min-h-12 px-4 py-2.5 text-[16px] rounded-2xl gap-2',
+    lg: 'min-h-[56px] px-5 py-3.5 text-[18px] rounded-[18px] gap-2',
   };
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center transition active:opacity-60 disabled:opacity-40 disabled:pointer-events-none ${VARIANTS[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center disabled:opacity-40 disabled:pointer-events-none ${VARIANTS[variant]} ${sizes[size]} ${className}`}
       {...rest}
     >
-      {icon && <Icon name={icon} size={size === 'sm' ? 16 : 18} />}
+      {icon && <Icon name={icon} size={size === 'sm' ? 17 : 20} strokeWidth={2.4} />}
       {children}
     </button>
   );
@@ -43,31 +43,36 @@ export function Button({
 
 export function Card({ children, className = '', onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
   return (
-    <div className={`card ${onClick ? 'cursor-pointer transition active:opacity-70' : ''} ${className}`} onClick={onClick}>
+    <div className={`card ${onClick ? 'press cursor-pointer active:shadow-none' : ''} ${className}`} onClick={onClick}>
       {children}
     </div>
   );
 }
 
-/** iOS "title 2" section heading (as in Health / Fitness). */
+/** Section heading. */
 export function SectionTitle({ children, action, sub }: { children: ReactNode; action?: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="mb-2.5 mt-7 flex items-end justify-between gap-3 px-1 first:mt-0">
+    <div className="mb-3 mt-8 flex items-end justify-between gap-3 px-1 first:mt-0">
       <div className="min-w-0">
-        <h2 className="font-display text-[22px] font-bold leading-tight text-slate-50">{children}</h2>
-        {sub && <p className="mt-0.5 text-[13px] text-slate-400">{sub}</p>}
+        <h2 className="font-display text-[24px] font-semibold leading-tight text-slate-50">{children}</h2>
+        {sub && <p className="mt-0.5 text-[14px] font-semibold text-slate-400">{sub}</p>}
       </div>
       {action}
     </div>
   );
 }
 
-/** iOS grouped-list header: small grey caps above an inset group. */
-export function GroupLabel({ children }: { children: ReactNode }) {
-  return <div className="mb-1.5 mt-6 px-4 text-[13px] uppercase tracking-wide text-slate-400">{children}</div>;
+/** Small heading above a group, with a dot in the section colour. */
+export function GroupLabel({ children, dot }: { children: ReactNode; dot?: string }) {
+  return (
+    <div className="mb-2 mt-7 flex items-center gap-2 px-1 font-display text-[18px] font-semibold text-slate-50">
+      <span className="h-3 w-3 shrink-0 rounded-full bg-brass-500 shadow-[inset_0_0_0_1.5px_rgba(27,21,51,0.12)]" style={dot ? { background: dot } : undefined} />
+      {children}
+    </div>
+  );
 }
 
-/** iOS segmented control. */
+/** Segmented control: the chosen option becomes a filled, raised pill. */
 export function Segmented<T extends string>({
   value,
   options,
@@ -82,7 +87,7 @@ export function Segmented<T extends string>({
   size?: 'sm' | 'md';
 }) {
   return (
-    <div className={`relative flex rounded-[9px] bg-fill p-0.5 ${className}`}>
+    <div className={`relative flex rounded-2xl bg-fill p-1 ${className}`}>
       {options.map((o) => {
         const active = o.id === value;
         return (
@@ -90,14 +95,14 @@ export function Segmented<T extends string>({
             key={o.id}
             type="button"
             onClick={() => onChange(o.id)}
-            className={`relative z-10 flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-[7px] ${size === 'sm' ? 'px-2 py-1 text-[12px]' : 'px-3 py-1.5 text-[13px]'} transition ${
-              active ? 'font-semibold text-slate-50' : 'font-medium text-slate-100'
+            className={`relative z-10 flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl font-extrabold ${size === 'sm' ? 'px-2 py-1 text-[12px]' : 'px-3 py-2 text-[14px]'} transition-colors ${
+              active ? 'text-white' : 'text-slate-400'
             }`}
           >
             {active && (
               <motion.span
                 layoutId={`seg-${options.map((x) => x.id).join('')}`}
-                className="absolute inset-0 -z-10 rounded-[7px] bg-seg shadow-[0_3px_8px_rgba(0,0,0,0.12),0_3px_1px_rgba(0,0,0,0.04)]"
+                className="absolute inset-0 -z-10 rounded-xl bg-brass-500 shadow-[0_3px_0_var(--tint-shade)]"
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}
               />
             )}
@@ -124,8 +129,8 @@ export function Chip({
     <button
       type="button"
       onClick={onClick}
-      className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] transition ${
-        active ? 'bg-brass-500 font-semibold text-white' : 'bg-fill font-medium text-slate-100 hover:bg-fill-strong'
+      className={`press whitespace-nowrap rounded-full border-2 px-3.5 py-1.5 text-[14px] font-extrabold ${
+        active ? 'border-transparent bg-brass-500 text-white shadow-[0_3px_0_var(--tint-shade)]' : 'border-edge bg-card text-slate-300 shadow-[0_3px_0_var(--color-edge)]'
       }`}
       style={color && active ? { background: color } : undefined}
     >
@@ -138,7 +143,7 @@ export function BeltBadge({ belt, size = 'md', showLabel = true }: { belt: Belt;
   const b = beltOf(belt);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-semibold ${size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'}`}
+      className={`inline-flex items-center gap-1.5 rounded-full font-extrabold ${size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'}`}
       style={{ background: b.color, color: b.text, boxShadow: belt === 'white' || belt === 'black' ? 'inset 0 0 0 1px rgba(120,120,128,0.35)' : undefined }}
       title={`${b.label} pás`}
     >
@@ -150,7 +155,7 @@ export function BeltBadge({ belt, size = 'md', showLabel = true }: { belt: Belt;
   );
 }
 
-/** iOS-style bottom sheet with grabber. */
+/** Bottom sheet with grabber. */
 export function Sheet({
   open,
   onClose,
@@ -187,25 +192,25 @@ export function Sheet({
           // stop catching taps the moment the sheet starts closing, even if the exit animation never reports completion
           exit={{ opacity: 0, pointerEvents: 'none' }}
         >
-          <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+          <div className="absolute inset-0 bg-[#1b1533]/45 backdrop-blur-[2px]" onClick={onClose} />
           <motion.div
             role="dialog"
             aria-modal="true"
-            className={`relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-[14px] bg-ink-950 shadow-2xl sm:rounded-[14px] ${tall ? 'h-[94dvh]' : 'max-h-[94dvh]'}`}
+            className={`relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-[30px] bg-ink-950 shadow-2xl sm:rounded-[30px] ${tall ? 'h-[94dvh]' : 'max-h-[94dvh]'}`}
             initial={{ y: 80 }}
             animate={{ y: 0 }}
             exit={{ y: 120, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 38 }}
           >
-            <div className="mx-auto mt-1.5 h-[5px] w-9 rounded-full bg-fill-strong sm:hidden" />
+            <div className="mx-auto mt-2 h-[6px] w-11 rounded-full bg-fill-strong sm:hidden" />
             <div className="relative flex items-center justify-center px-14 pb-2 pt-2.5">
-              <div className="truncate text-[17px] font-semibold text-slate-50">{title}</div>
-              <button onClick={onClose} className="absolute right-3 top-1.5 rounded-full bg-fill p-1.5 text-slate-400 hover:bg-fill-strong" aria-label="Zavřít">
-                <Icon name="x" size={18} strokeWidth={2.6} />
+              <div className="truncate font-display text-[20px] font-semibold text-slate-50">{title}</div>
+              <button onClick={onClose} className="press absolute right-3 top-1.5 rounded-full border-2 border-edge bg-card p-1.5 text-slate-400" aria-label="Zavřít">
+                <Icon name="x" size={18} strokeWidth={3} />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-3">{children}</div>
-            {footer && <div className="border-t border-sep bg-ink-950 px-4 py-3 pb-[calc(0.75rem+var(--safe-bottom))]">{footer}</div>}
+            {footer && <div className="border-t-2 border-edge bg-ink-950 px-4 py-3 pb-[calc(0.75rem+var(--safe-bottom))]">{footer}</div>}
           </motion.div>
         </motion.div>
       )}
@@ -216,14 +221,14 @@ export function Sheet({
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <label className="mb-3 block">
-      <span className="mb-1 block px-1 text-[13px] text-slate-400">{label}</span>
+      <span className="mb-1.5 block px-1 text-[14px] font-extrabold text-slate-300">{label}</span>
       {children}
-      {hint && <span className="mt-1 block px-1 text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1 block px-1 text-xs font-semibold text-slate-500">{hint}</span>}
     </label>
   );
 }
 
-/** iOS switch. */
+/** Switch. */
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
     <button
@@ -235,7 +240,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${checked ? 'bg-ok' : 'bg-fill-strong'}`}
     >
       <motion.span
-        className="absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15),0_1px_1px_rgba(0,0,0,0.16)]"
+        className="absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_0_rgba(27,21,51,0.25)]"
         animate={{ left: checked ? 22 : 2 }}
         transition={{ type: 'spring', stiffness: 600, damping: 35 }}
       />
@@ -247,8 +252,8 @@ export function Toggle({ checked, onChange, label, desc }: { checked: boolean; o
   return (
     <div className="flex w-full items-center justify-between gap-4 py-2.5 text-left" onClick={() => onChange(!checked)}>
       <span>
-        <span className="block text-[16px] text-slate-50">{label}</span>
-        {desc && <span className="block text-[13px] text-slate-400">{desc}</span>}
+        <span className="block text-[16px] font-bold text-slate-50">{label}</span>
+        {desc && <span className="block text-[13px] font-semibold text-slate-400">{desc}</span>}
       </span>
       <span onClick={(e) => e.stopPropagation()}>
         <Switch checked={checked} onChange={onChange} label={typeof label === 'string' ? label : undefined} />
@@ -257,16 +262,19 @@ export function Toggle({ checked, onChange, label, desc }: { checked: boolean; o
   );
 }
 
-/** Coloured rounded-square icon, as in iOS Settings. */
-export function IconTile({ icon, color, size = 30 }: { icon: IconName; color: string; size?: number }) {
+/** Coloured rounded icon tile with a small 3D lip. */
+export function IconTile({ icon, color, size = 36 }: { icon: IconName; color: string; size?: number }) {
   return (
-    <span className="flex shrink-0 items-center justify-center text-white" style={{ background: color, width: size, height: size, borderRadius: size * 0.26 }}>
-      <Icon name={icon} size={Math.round(size * 0.58)} strokeWidth={2.3} />
+    <span
+      className="flex shrink-0 items-center justify-center text-white"
+      style={{ background: color, width: size, height: size, borderRadius: size * 0.34, boxShadow: `inset 0 -${Math.max(2, Math.round(size / 14))}px 0 rgba(27,21,51,0.22)` }}
+    >
+      <Icon name={icon} size={Math.round(size * 0.56)} strokeWidth={2.4} />
     </span>
   );
 }
 
-/** Inset grouped list (white rounded group with hairline separators). */
+/** Grouped list: one chunky card with soft separators. */
 export function ListGroup({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`card overflow-hidden ${className}`}>{children}</div>;
 }
@@ -297,17 +305,17 @@ export function ListRow({
     <Tag
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`relative flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left ${onClick ? 'transition active:bg-fill' : ''}`}
+      className={`relative flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2.5 text-left ${onClick ? 'transition active:bg-fill' : ''}`}
     >
       {icon && color && <IconTile icon={icon} color={color} />}
       <span className="min-w-0 flex-1">
-        <span className="block text-[16px] leading-snug text-slate-50">{title}</span>
-        {sub && <span className="block text-[13px] leading-snug text-slate-400">{sub}</span>}
+        <span className="block text-[16px] font-bold leading-snug text-slate-50">{title}</span>
+        {sub && <span className="block text-[13px] font-semibold leading-snug text-slate-400">{sub}</span>}
       </span>
-      {value != null && <span className="shrink-0 text-[16px] text-slate-400">{value}</span>}
+      {value != null && <span className="shrink-0 text-[16px] font-bold text-slate-400">{value}</span>}
       {children}
-      {chevron && <Icon name="chevronRight" size={16} strokeWidth={2.6} className="shrink-0 text-slate-600" />}
-      {!last && <span className={`absolute bottom-0 right-0 h-px bg-sep ${icon ? 'left-[58px]' : 'left-4'}`} />}
+      {chevron && <Icon name="chevronRight" size={18} strokeWidth={3} className="shrink-0 text-slate-600" />}
+      {!last && <span className={`absolute bottom-0 right-0 h-[2px] bg-sep ${icon ? 'left-[62px]' : 'left-3.5'}`} />}
     </Tag>
   );
 }
@@ -315,9 +323,9 @@ export function ListRow({
 export function Stat({ label, value, sub, accent = 'text-slate-50' }: { label: string; value: ReactNode; sub?: ReactNode; accent?: string }) {
   return (
     <div className="card px-3.5 py-3">
-      <div className="text-[13px] font-medium text-slate-400">{label}</div>
-      <div className={`mt-0.5 font-mono text-[22px] font-semibold leading-tight ${accent}`}>{value}</div>
-      {sub && <div className="mt-0.5 truncate text-[12px] text-slate-500">{sub}</div>}
+      <div className="text-[13px] font-extrabold text-slate-400">{label}</div>
+      <div className={`tabular mt-0.5 font-display text-[24px] font-semibold leading-tight ${accent}`}>{value}</div>
+      {sub && <div className="mt-0.5 truncate text-[12px] font-semibold text-slate-500">{sub}</div>}
     </div>
   );
 }
@@ -325,22 +333,22 @@ export function Stat({ label, value, sub, accent = 'text-slate-50' }: { label: s
 export function Empty({ icon, title, children }: { icon: IconName; title: string; children?: ReactNode }) {
   return (
     <div className="card flex flex-col items-center px-6 py-10 text-center">
-      <div className="mb-3 rounded-full bg-fill p-4 text-slate-500">
-        <Icon name={icon} size={30} />
+      <div className="mb-3 rounded-[22px] bg-[var(--tint-soft)] p-4 text-brass-500">
+        <Icon name={icon} size={34} strokeWidth={2.2} />
       </div>
-      <div className="text-[17px] font-semibold text-slate-50">{title}</div>
-      {children && <div className="mt-1 text-[15px] text-slate-400">{children}</div>}
+      <div className="font-display text-[20px] font-semibold text-slate-50">{title}</div>
+      {children && <div className="mt-1 text-[15px] font-semibold text-slate-400">{children}</div>}
     </div>
   );
 }
 
-/** iOS large title. */
+/** Large page title. */
 export function PageHeader({ title, subtitle, right }: { title: ReactNode; subtitle?: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-3 px-1">
+    <div className="mb-5 flex items-end justify-between gap-3 px-1">
       <div className="min-w-0">
-        <h1 className="font-display text-[34px] font-bold leading-[1.15] text-slate-50">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-[15px] text-slate-400">{subtitle}</p>}
+        <h1 className="font-display text-[38px] font-bold leading-[1.05] text-slate-50">{title}</h1>
+        {subtitle && <p className="mt-1 text-[15px] font-semibold text-slate-400">{subtitle}</p>}
       </div>
       {right}
     </div>
@@ -350,8 +358,8 @@ export function PageHeader({ title, subtitle, right }: { title: ReactNode; subti
 export function ProgressBar({ value, max = 1, color = 'bg-brass-500' }: { value: number; max?: number; color?: string }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(1e-9, max)) * 100));
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-fill">
-      <motion.div className={`h-full rounded-full ${color}`} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6 }} />
+    <div className="h-3 w-full overflow-hidden rounded-full bg-fill-strong">
+      <motion.div className={`h-full rounded-full shadow-[inset_0_-3px_0_rgba(27,21,51,0.18)] ${color}`} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6 }} />
     </div>
   );
 }
@@ -388,7 +396,7 @@ export function Rings({ rings, size = 120 }: { rings: { value: number; color: st
   );
 }
 
-/** Grouped-list row backed by a native <select> (iOS shows its wheel picker). */
+/** Grouped-list row backed by a native <select> (phones show their own picker). */
 export function SelectRow({
   icon,
   color,
@@ -410,11 +418,11 @@ export function SelectRow({
 }) {
   const current = options.find((o) => o.value === value)?.label ?? placeholder;
   return (
-    <label className="relative flex min-h-11 w-full cursor-pointer items-center gap-3 px-4 py-2 transition active:bg-fill">
+    <label className="relative flex min-h-[56px] w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 transition active:bg-fill">
       <IconTile icon={icon} color={color} />
-      <span className="shrink-0 text-[16px] text-slate-50">{title}</span>
-      <span className="min-w-0 flex-1 truncate text-right text-[16px] text-slate-400">{current}</span>
-      <Icon name="chevronDown" size={15} strokeWidth={2.6} className="shrink-0 text-slate-600" />
+      <span className="shrink-0 text-[16px] font-bold text-slate-50">{title}</span>
+      <span className="min-w-0 flex-1 truncate text-right text-[16px] font-bold text-brass-500">{current}</span>
+      <Icon name="chevronDown" size={16} strokeWidth={3} className="shrink-0 text-slate-600" />
       <select aria-label={title} className="absolute inset-0 cursor-pointer opacity-0" value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{placeholder}</option>
         {options.map((o) => (
@@ -423,7 +431,20 @@ export function SelectRow({
           </option>
         ))}
       </select>
-      {!last && <span className="absolute bottom-0 left-[58px] right-0 h-px bg-sep" />}
+      {!last && <span className="absolute bottom-0 left-[62px] right-0 h-[2px] bg-sep" />}
     </label>
+  );
+}
+
+/** Chunky "‹ Back" pill used at the top of detail screens. */
+export function BackButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="press mb-3 inline-flex items-center gap-0.5 rounded-full border-2 border-edge bg-card py-1 pl-1.5 pr-3.5 text-[15px] font-extrabold text-brass-500 shadow-[0_3px_0_var(--color-edge)]"
+    >
+      <Icon name="chevronLeft" size={20} strokeWidth={3} /> {label}
+    </button>
   );
 }

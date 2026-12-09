@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useStore } from '../../store/AppStore';
-import { BeltBadge, Button, Card, Chip, GroupLabel, IconTile, ListGroup, ListRow, PageHeader, SectionTitle, Segmented, SelectRow } from '../../components/ui';
+import { BeltBadge, Button, Card, Chip, GroupLabel, IconTile, ListGroup, ListRow, PageHeader, SectionTitle, Segmented, SelectRow, BackButton } from '../../components/ui';
 import { Icon, isIconName, type IconName } from '../../components/Icon';
 import { BELTS } from '../../data/labels';
 import { ETHICS, GLOSSARY, LAW_CZ, LAW_SOURCES, LAW_UPDATED, LAW_WORLD, LOCK_TYPES, SECURITY_PINS, TOOL_GUIDE, type LawSection, type ToolGuide } from '../../data/library';
@@ -92,46 +92,50 @@ export function EncyclopediaPage() {
       <motion.div key="index" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         <PageHeader title="Návody" subtitle="Od úplných začátků po bezpečnostní stavítka" />
 
-        {/* Beginner path */}
+        {/* Beginner path: a little trail of stops */}
         <div className="card overflow-hidden">
-          <div className="px-4 pb-3 pt-4" style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--tint) 18%, transparent), transparent)' }}>
-            <div className="flex items-center justify-between">
-              <span className="text-[20px] font-bold text-slate-50">Začni tady</span>
-              <span className="text-[13px] font-semibold text-brass-500">
-                {doneCount} z {PATH.length}
-              </span>
-            </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-fill">
-              <motion.div className="h-full rounded-full bg-brass-500" animate={{ width: `${(doneCount / PATH.length) * 100}%` }} />
-            </div>
+          <div className="flex items-center gap-3 px-4 pb-3 pt-4" style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--tint) 20%, transparent), transparent)' }}>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-[24px] font-semibold leading-tight text-slate-50">Začni tady</span>
+              <span className="block text-[13px] font-semibold text-slate-400">6 zastávek od nuly k prvnímu otevření</span>
+            </span>
+            <span className="rounded-full bg-brass-500 px-3 py-1 font-display text-[15px] font-semibold text-white shadow-[0_3px_0_var(--tint-shade)]">
+              {doneCount}/{PATH.length}
+            </span>
           </div>
-          {PATH.map((p, i) => {
-            const isDone = done.includes(p.ref);
-            const isNext = next?.ref === p.ref;
-            return (
-              <button
-                key={p.ref}
-                type="button"
-                onClick={() => setSection(p.ref)}
-                className={`relative flex w-full items-center gap-3 px-4 py-2.5 text-left transition active:bg-fill ${isNext ? 'bg-brass-500/[0.07]' : ''}`}
-              >
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[15px] font-bold ${
-                    isDone ? 'bg-ok text-white' : isNext ? 'bg-brass-500 text-white' : 'bg-fill text-slate-400'
-                  }`}
+          <div className="relative px-3 pb-3 pt-1">
+            {/* the trail */}
+            <span aria-hidden="true" className="absolute bottom-9 left-[37px] top-6 w-[4px] rounded-full bg-[repeating-linear-gradient(180deg,var(--color-fill-strong)_0_8px,transparent_8px_14px)]" />
+            {PATH.map((p, i) => {
+              const isDone = done.includes(p.ref);
+              const isNext = next?.ref === p.ref;
+              return (
+                <button
+                  key={p.ref}
+                  type="button"
+                  onClick={() => setSection(p.ref)}
+                  className={`press relative mt-1.5 flex w-full items-center gap-3 rounded-[18px] px-2 py-2 text-left ${isNext ? 'bg-[var(--tint-soft)]' : 'active:bg-fill'}`}
                 >
-                  {isDone ? <Icon name="check" size={16} strokeWidth={3} /> : i + 1}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={`block text-[16px] ${isDone ? 'text-slate-400' : 'text-slate-50'} ${isNext ? 'font-semibold' : ''}`}>{p.title}</span>
-                  <span className="block text-[13px] text-slate-400">{p.sub}</span>
-                </span>
-                {isNext && <span className="rounded-full bg-brass-500 px-2.5 py-1 text-[12px] font-semibold text-white">Pokračovat</span>}
-                <Icon name="chevronRight" size={16} strokeWidth={2.6} className="shrink-0 text-slate-600" />
-                {i < PATH.length - 1 && <span className="absolute bottom-0 left-[60px] right-0 h-px bg-sep" />}
-              </button>
-            );
-          })}
+                  <span
+                    className={`relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-display text-[18px] font-semibold ${
+                      isDone ? 'bg-ok text-white shadow-[0_3px_0_#14883f]' : isNext ? 'bg-brass-500 text-white shadow-[0_3px_0_var(--tint-shade)]' : 'border-2 border-edge bg-card text-slate-400 shadow-[0_3px_0_var(--color-edge)]'
+                    }`}
+                  >
+                    {isDone ? <Icon name="check" size={20} strokeWidth={3.2} /> : i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-[16px] font-extrabold leading-snug ${isDone ? 'text-slate-400' : 'text-slate-50'}`}>{p.title}</span>
+                    <span className="block text-[13px] font-semibold text-slate-400">{p.sub}</span>
+                  </span>
+                  {isNext ? (
+                    <span className="rounded-full bg-brass-500 px-3 py-1.5 text-[13px] font-extrabold text-white shadow-[0_3px_0_var(--tint-shade)]">Jdeme na to</span>
+                  ) : (
+                    <Icon name="chevronRight" size={18} strokeWidth={3} className="shrink-0 text-slate-600" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <GroupLabel>Něco nejde?</GroupLabel>
@@ -149,14 +153,15 @@ export function EncyclopediaPage() {
               key={g.id}
               type="button"
               onClick={() => setSection(`g:${g.id}`)}
-              className="relative flex w-[44%] min-w-[150px] shrink-0 snap-start flex-col overflow-hidden rounded-[1.125rem] p-3.5 text-left text-white transition active:scale-[0.97]"
-              style={{ background: `linear-gradient(150deg, ${g.color}, color-mix(in srgb, ${g.color} 70%, #000))` }}
+              className="press relative mb-1.5 flex w-[44%] min-w-[150px] shrink-0 snap-start flex-col overflow-hidden rounded-[24px] p-3.5 text-left text-white"
+              style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${g.color} 85%, #fff), ${g.color})`, boxShadow: `0 5px 0 color-mix(in srgb, ${g.color} 65%, #1b1533)` }}
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20">
-                <Icon name={g.icon} size={21} strokeWidth={2.2} />
+              <span aria-hidden="true" className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/15" />
+              <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-white/25">
+                <Icon name={g.icon} size={24} strokeWidth={2.4} />
               </span>
-              <span className="mt-6 text-[16px] font-semibold leading-tight">{g.title}</span>
-              <span className="mt-1 text-[12px] text-white/80">
+              <span className="mt-6 font-display text-[19px] font-semibold leading-tight">{g.title}</span>
+              <span className="mt-1 text-[12px] font-bold text-white/85">
                 {g.steps.length} kroků · {g.minutes} min
               </span>
               {done.includes(`g:${g.id}`) && (
@@ -169,23 +174,35 @@ export function EncyclopediaPage() {
         </div>
 
         <GroupLabel>Příručka</GroupLabel>
-        <ListGroup>
-          {SECTIONS.map((s, i, arr) => (
-            <ListRow key={s.id} icon={s.icon} color={s.color} title={s.title} sub={s.desc} onClick={() => setSection(s.id)} last={i === arr.length - 1} />
+        <div className="grid grid-cols-2 gap-2.5">
+          {SECTIONS.map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => setSection(sec.id)}
+              className="card press relative flex min-h-[128px] flex-col items-start p-3 text-left active:shadow-none"
+            >
+              <IconTile icon={sec.icon} color={sec.color} size={42} />
+              <span className="mt-2.5 font-display text-[17px] font-semibold leading-tight text-slate-50">{sec.title}</span>
+              <span className="mt-0.5 line-clamp-2 text-[12px] font-semibold leading-snug text-slate-400">{sec.desc}</span>
+              {done.includes(sec.id) && (
+                <span className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-ok text-white" aria-label="přečteno">
+                  <Icon name="check" size={13} strokeWidth={3.2} />
+                </span>
+              )}
+            </button>
           ))}
-        </ListGroup>
+        </div>
       </motion.div>
     );
   }
 
   return (
     <motion.div key={cur.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 38 }}>
-      <button onClick={() => setSection(null)} className="-ml-1 mb-1 inline-flex items-center text-[17px] text-brass-500 active:opacity-50">
-        <Icon name="chevronLeft" size={22} strokeWidth={2.4} /> Návody
-      </button>
-      <div className="mb-4 flex items-center gap-3 px-1">
-        <IconTile icon={cur.icon} color={cur.color} size={40} />
-        <h1 className="font-display text-[30px] font-bold leading-tight text-slate-50">{cur.title}</h1>
+      <BackTo label="Návody" onClick={() => setSection(null)} />
+      <div className="mb-5 flex items-center gap-3 px-1">
+        <IconTile icon={cur.icon} color={cur.color} size={52} />
+        <h1 className="font-display text-[32px] font-bold leading-tight text-slate-50">{cur.title}</h1>
       </div>
       {cur.id === 'hookrake' && <HookVsRake />}
       {cur.id === 'physics' && <Physics />}
@@ -301,14 +318,14 @@ function FeelTable() {
   return (
     <div className="card overflow-hidden">
       <div className="px-4 pb-1 pt-3.5">
-        <div className="text-[17px] font-semibold text-slate-50">Co cítíš na stavítku</div>
-        <p className="text-[13px] text-slate-400">Drž lehké napětí a planžetou se jemně dotkni každého stavítka.</p>
+        <div className="font-display text-[19px] font-semibold text-slate-50">Co cítíš na stavítku</div>
+        <p className="text-[13px] font-semibold text-slate-400">Drž lehké napětí a planžetou se jemně dotkni každého stavítka.</p>
       </div>
       {rows.map((r, i) => (
         <div key={r.k} className={`flex items-start gap-3 px-4 py-2.5 ${i ? 'border-t border-sep' : ''}`}>
           <span className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{ background: r.c }} />
           <div className="min-w-0">
-            <div className="text-[15px] text-slate-50">
+            <div className="text-[15px] font-bold text-slate-50">
               <b>{r.k}</b> <span className="text-slate-400">– {r.v}</span>
             </div>
             <div className="text-[14px] font-medium" style={{ color: r.c }}>
@@ -321,13 +338,7 @@ function FeelTable() {
   );
 }
 
-function BackTo({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="-ml-1 mb-1 inline-flex items-center text-[17px] text-brass-500 active:opacity-50">
-      <Icon name="chevronLeft" size={22} strokeWidth={2.4} /> {label}
-    </button>
-  );
-}
+const BackTo = BackButton;
 
 function HelpIndex({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
   return (
@@ -353,8 +364,8 @@ function ProblemView({ problem: p, onBack, onGuide }: { problem: Problem; onBack
     <motion.div key={p.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 38 }}>
       <BackTo label="Něco nejde?" onClick={onBack} />
       <div className="mb-4 flex items-start gap-3 px-1">
-        <IconTile icon={p.icon} color={p.color} size={40} />
-        <h1 className="font-display text-[26px] font-bold leading-tight text-slate-50">{p.title}</h1>
+        <IconTile icon={p.icon} color={p.color} size={52} />
+        <h1 className="font-display text-[28px] font-bold leading-tight text-slate-50">{p.title}</h1>
       </div>
 
       {(anim || p.art) && (
@@ -403,7 +414,7 @@ function ProblemView({ problem: p, onBack, onGuide }: { problem: Problem; onBack
           );
         })}
       </div>
-      <p className="mt-1.5 px-4 text-[12px] text-slate-500">Klepnutím si odškrtni, co už máš vyzkoušené.</p>
+      <p className="mt-1.5 px-4 text-[12px] font-semibold text-slate-500">Klepnutím si odškrtni, co už máš vyzkoušené.</p>
 
       {p.tip && (
         <div className="mt-4 flex gap-2.5 rounded-2xl bg-brass-500/10 px-4 py-3 text-[15px] text-slate-200">
@@ -446,14 +457,12 @@ function GuideView({ guide, onBack, onDone }: { guide: Guide; onBack: () => void
   const practice = guide.practice;
   return (
     <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 38 }}>
-      <button onClick={onBack} className="-ml-1 mb-1 inline-flex items-center text-[17px] text-brass-500 active:opacity-50">
-        <Icon name="chevronLeft" size={22} strokeWidth={2.4} /> Návody
-      </button>
+      <BackTo label="Návody" onClick={onBack} />
       <div className="mb-3 flex items-center gap-3 px-1">
-        <IconTile icon={guide.icon} color={guide.color} size={40} />
+        <IconTile icon={guide.icon} color={guide.color} size={52} />
         <div className="min-w-0">
-          <h1 className="font-display text-[26px] font-bold leading-tight text-slate-50">{guide.title}</h1>
-          <p className="text-[13px] text-slate-400">{guide.desc}</p>
+          <h1 className="font-display text-[28px] font-bold leading-tight text-slate-50">{guide.title}</h1>
+          <p className="text-[13px] font-semibold text-slate-400">{guide.desc}</p>
         </div>
       </div>
 
@@ -464,7 +473,7 @@ function GuideView({ guide, onBack, onDone }: { guide: Guide; onBack: () => void
             key={k}
             onClick={() => setI(k)}
             aria-label={`Krok ${k + 1}`}
-            className="h-1.5 flex-1 rounded-full transition-colors"
+            className="h-3 flex-1 rounded-full transition-colors"
             style={{ background: k <= i ? guide.color : 'var(--color-fill-strong)' }}
           />
         ))}
@@ -478,13 +487,13 @@ function GuideView({ guide, onBack, onDone }: { guide: Guide; onBack: () => void
             </div>
           )}
           <div className="p-4">
-            <div className="text-[13px] font-semibold" style={{ color: guide.color }}>
+            <div className="inline-block rounded-full px-2.5 py-0.5 text-[12px] font-extrabold uppercase tracking-wider text-white" style={{ background: guide.color }}>
               Krok {i + 1} z {guide.steps.length}
             </div>
-            <h2 className="mt-0.5 text-[22px] font-bold leading-tight text-slate-50">{step.title}</h2>
-            <p className="mt-2 text-[16px] leading-relaxed text-slate-300">{step.text}</p>
+            <h2 className="mt-2 font-display text-[24px] font-semibold leading-tight text-slate-50">{step.title}</h2>
+            <p className="mt-2 text-[16px] font-medium leading-relaxed text-slate-300">{step.text}</p>
             {step.tip && (
-              <div className="mt-3 flex gap-2.5 rounded-2xl bg-fill px-3.5 py-3 text-[15px] text-slate-200">
+              <div className="mt-3 flex gap-2.5 rounded-2xl px-3.5 py-3 text-[15px] font-semibold text-slate-200" style={{ background: `color-mix(in srgb, ${guide.color} 12%, transparent)` }}>
                 <Icon name="sparkles" size={18} className="mt-0.5 shrink-0" style={{ color: guide.color }} />
                 <span>{step.tip}</span>
               </div>
@@ -519,14 +528,14 @@ function GuideView({ guide, onBack, onDone }: { guide: Guide; onBack: () => void
 }
 
 function Prose({ children }: { children: ReactNode }) {
-  return <div className="space-y-3 px-1 text-[16px] leading-relaxed text-slate-300">{children}</div>;
+  return <div className="space-y-3 px-1 text-[16px] font-medium leading-relaxed text-slate-300">{children}</div>;
 }
 
 function Figure({ children, caption }: { children: ReactNode; caption?: ReactNode }) {
   return (
     <figure className="card my-4 overflow-hidden">
       <div className="bg-well p-3">{children}</div>
-      {caption && <figcaption className="px-4 py-2.5 text-[13px] text-slate-400">{caption}</figcaption>}
+      {caption && <figcaption className="px-4 py-2.5 text-[13px] font-semibold text-slate-400">{caption}</figcaption>}
     </figure>
   );
 }
@@ -620,11 +629,11 @@ function Compat() {
                         <ToolArt profile={t.profile} variant="tip" className="h-full w-full" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[16px] text-slate-50">{t.name}</span>
-                        <span className="block text-[13px] leading-snug text-slate-400">{COMPAT[t.profile]?.note ?? t.tagline}</span>
+                        <span className="block text-[16px] font-bold text-slate-50">{t.name}</span>
+                        <span className="block text-[13px] font-semibold leading-snug text-slate-400">{COMPAT[t.profile]?.note ?? t.tagline}</span>
                       </span>
                       <FitDot fit={f} />
-                      {i < list.length - 1 && <span className="absolute bottom-0 left-[92px] right-0 h-px bg-sep" />}
+                      {i < list.length - 1 && <span className="absolute bottom-0 left-[92px] right-0 h-[2px] bg-sep" />}
                     </div>
                   ))}
                 </ListGroup>
@@ -772,11 +781,9 @@ function LockTypes() {
   if (cur && cur.id !== 'other') {
     return (
       <motion.div key={cur.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 38 }}>
-        <button onClick={() => setOpen(null)} className="-ml-1 mb-2 inline-flex items-center text-[17px] text-brass-500 active:opacity-50">
-          <Icon name="chevronLeft" size={22} strokeWidth={2.4} /> Všechny typy
-        </button>
+        <BackButton label="Všechny typy" onClick={() => setOpen(null)} />
         <h2 className="px-1 text-[24px] font-bold leading-tight text-slate-50">{cur.name}</h2>
-        <div className="mt-1 flex items-center gap-2 px-1 text-[13px] text-slate-400">
+        <div className="mt-1 flex items-center gap-2 px-1 text-[13px] font-semibold text-slate-400">
           Obtížnost <Dots n={cur.difficulty} />
         </div>
         <div className="mt-3 flex flex-wrap gap-2 px-1 text-[13px]">
@@ -809,7 +816,7 @@ function LockTypes() {
   }
   return (
     <div>
-      <p className="mb-3 px-1 text-[15px] text-slate-400">Vyber typ a uvidíš v animaci, jak funguje a jak se otevírá.</p>
+      <p className="mb-3 px-1 text-[15px] font-semibold text-slate-400">Vyber typ a uvidíš v animaci, jak funguje a jak se otevírá.</p>
       <div className="grid grid-cols-2 gap-3">
         {LOCK_TYPES.filter((t) => t.id !== 'other').map((t) => (
           <button key={t.id} type="button" onClick={() => setOpen(t.id)} className="card overflow-hidden text-left transition active:scale-[0.98]">
@@ -884,8 +891,8 @@ function SecurityPins() {
                 )}
               </div>
               <div className="p-4">
-                <div className="text-[17px] font-semibold text-slate-50">{p.name}</div>
-                <div className="text-[13px] text-slate-400">{demo?.caption ?? p.shape}</div>
+                <div className="font-display text-[19px] font-semibold text-slate-50">{p.name}</div>
+                <div className="text-[13px] font-semibold text-slate-400">{demo?.caption ?? p.shape}</div>
                 <div className="mt-3 space-y-2.5 text-[15px] leading-relaxed text-slate-300">
                   <InfoBlock icon="hand" color={IOS.blue} title="Co ucítíš">
                     {p.feedback}
@@ -945,10 +952,10 @@ function ToolsCatalog() {
               <button className="block w-full p-4 text-left" onClick={() => setSel(open ? null : t)} aria-expanded={open}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-[17px] font-semibold text-slate-50">{t.name}</div>
+                    <div className="font-display text-[19px] font-semibold text-slate-50">{t.name}</div>
                     <div className="text-[15px] leading-snug text-slate-400">{t.tagline}</div>
                   </div>
-                  <span className="shrink-0 text-[15px] text-brass-500">{open ? 'Méně' : 'Více'}</span>
+                  <span className="shrink-0 text-[15px] font-extrabold text-brass-500">{open ? 'Méně' : 'Více'}</span>
                 </div>
                 <div className="mt-3 rounded-xl bg-well px-3 py-2">
                   <ToolArt profile={t.profile} className="h-20 w-full" />
@@ -1028,7 +1035,7 @@ function Belts() {
             <span className="w-5 text-center font-mono text-[13px] text-slate-500">{i + 1}</span>
             <BeltBadge belt={b.id} />
             <span className="min-w-0 flex-1 text-[15px] text-slate-300">{b.desc}</span>
-            {i < BELTS.length - 1 && <span className="absolute bottom-0 left-4 right-0 h-px bg-sep" />}
+            {i < BELTS.length - 1 && <span className="absolute bottom-0 left-4 right-0 h-[2px] bg-sep" />}
           </div>
         ))}
       </ListGroup>
@@ -1048,7 +1055,7 @@ function LawCard({ s }: { s: LawSection }) {
   return (
     <Card className="p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 text-[17px] font-semibold text-slate-50">
+        <div className="flex items-center gap-2.5 font-display text-[19px] font-semibold text-slate-50">
           <FlagChip flag={s.flag} />
           {s.title}
         </div>
@@ -1093,7 +1100,7 @@ function Ethics() {
               <Card key={e.title} className="flex gap-3.5 p-4">
                 <IconTile icon={e.icon} color={e.color} size={40} />
                 <div>
-                  <div className="text-[17px] font-semibold text-slate-50">{e.title}</div>
+                  <div className="font-display text-[19px] font-semibold text-slate-50">{e.title}</div>
                   <p className="mt-1 text-[15px] leading-relaxed text-slate-300">{e.text}</p>
                 </div>
               </Card>
@@ -1108,7 +1115,7 @@ function Ethics() {
                   <div className="text-[16px] font-semibold text-slate-50">{e.title}</div>
                   <p className="mt-0.5 text-[15px] leading-relaxed text-slate-400">{e.text}</p>
                 </div>
-                {i < arr.length - 1 && <span className="absolute bottom-0 left-[58px] right-0 h-px bg-sep" />}
+                {i < arr.length - 1 && <span className="absolute bottom-0 left-[58px] right-0 h-[2px] bg-sep" />}
               </div>
             ))}
           </ListGroup>
@@ -1130,7 +1137,7 @@ function Ethics() {
                   <Icon name={ok ? 'check' : 'x'} size={14} strokeWidth={3} />
                 </span>
                 <span className="text-[15px] text-slate-100">{q}</span>
-                {i < arr.length - 1 && <span className="absolute bottom-0 left-[52px] right-0 h-px bg-sep" />}
+                {i < arr.length - 1 && <span className="absolute bottom-0 left-[52px] right-0 h-[2px] bg-sep" />}
               </div>
             ))}
           </ListGroup>
@@ -1151,7 +1158,7 @@ function Ethics() {
           ))}
           <GroupLabel>Zdroje</GroupLabel>
           <Card className="p-4">
-            <ul className="space-y-1 text-[13px] text-slate-400">
+            <ul className="space-y-1 text-[13px] font-semibold text-slate-400">
               {LAW_SOURCES.map((s) => (
                 <li key={s}>{s}</li>
               ))}
@@ -1182,13 +1189,13 @@ function Glossary() {
               <GlossaryArt id={g.art} />
             </div>
             <div className="px-4 py-3">
-              <div className="text-[17px] font-semibold text-slate-50">{g.term}</div>
+              <div className="font-display text-[19px] font-semibold text-slate-50">{g.term}</div>
               <div className="mt-0.5 text-[15px] leading-snug text-slate-300">{g.def}</div>
             </div>
           </Card>
         ))}
       </div>
-      {!list.length && <Card className="px-4 py-8 text-center text-[15px] text-slate-400">Nic nenalezeno.</Card>}
+      {!list.length && <Card className="px-4 py-8 text-center text-[15px] font-semibold text-slate-400">Nic nenalezeno.</Card>}
     </div>
   );
 }

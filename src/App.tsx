@@ -27,7 +27,7 @@ function ThemeSync() {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'system' && mq.matches);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#f2f2f7');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#120f1f' : '#f4f1fb');
     };
     apply();
     mq.addEventListener('change', apply);
@@ -44,8 +44,12 @@ function Screens() {
   return (
     <>
     {/* soft wash of the section colour behind the large title */}
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-72" style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--tint) 16%, transparent), transparent)' }} />
-    <main className="relative mx-auto max-w-2xl px-4 pb-[calc(6rem+var(--safe-bottom))] pt-0">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-80 overflow-hidden">
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--tint) 20%, transparent), transparent)' }} />
+      <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full" style={{ background: 'color-mix(in srgb, var(--tint) 22%, transparent)' }} />
+      <div className="absolute -right-4 top-24 h-16 w-16 rounded-full" style={{ background: 'color-mix(in srgb, var(--tint) 14%, transparent)' }} />
+    </div>
+    <main className="relative mx-auto max-w-2xl px-4 pb-[calc(7.5rem+var(--safe-bottom))] pt-0">
       <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
           <Suspense fallback={<Loading />}>
             {tab === 'timer' && <TimerPage />}

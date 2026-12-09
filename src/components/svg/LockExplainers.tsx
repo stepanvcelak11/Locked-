@@ -69,7 +69,7 @@ function Badge({ x, y, text, color, anchor = 'middle', opacity = 1 }: { x: numbe
   return (
     <g opacity={opacity}>
       <rect x={left} y={y - 10} width={w} height={14} rx={7} fill={color} />
-      <text x={left + w / 2} y={y} fontSize={9} fontWeight={700} fill="#fff" textAnchor="middle" fontFamily="-apple-system, 'Inter Variable', sans-serif">
+      <text x={left + w / 2} y={y} fontSize={9} fontWeight={700} fill="#fff" textAnchor="middle" fontFamily="'Nunito Variable', system-ui, sans-serif">
         {text}
       </text>
     </g>

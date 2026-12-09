@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useStore, type ArcadeView } from '../../store/AppStore';
-import { GroupLabel, IconTile, ListGroup, ListRow, PageHeader } from '../../components/ui';
+import { GroupLabel, IconTile, PageHeader, BackButton } from '../../components/ui';
 import { Icon, type IconName } from '../../components/Icon';
 import { IOS } from '../../lib/colors';
 import { BADGES } from '../../lib/badges';
@@ -18,7 +18,7 @@ const MODES: { id: ArcadeView; title: string; desc: string; icon: IconName; colo
   { id: 'drills', title: 'Denní cvičení', desc: 'Tři krátké úkoly na každý den', icon: 'calendar', color: IOS.orange },
   { id: 'quiz', title: 'Poznávačka', desc: 'Kvíz: nástroje, stavítka a pojmy', icon: 'search', color: IOS.blue },
   { id: 'gauntlet', title: 'Výzva na čas', desc: 'Tři zámky po sobě, každá vteřina se počítá', icon: 'flag', color: IOS.red },
-  { id: 'badges', title: 'Odznaky', desc: 'Co už máš za sebou', icon: 'medal', color: '#d4a017' },
+  { id: 'badges', title: 'Odznaky', desc: 'Co už máš za sebou', icon: 'medal', color: '#e0a800' },
 ];
 
 export function ArcadePage() {
@@ -49,47 +49,54 @@ export function ArcadePage() {
         <button
           type="button"
           onClick={() => setView('simulator')}
-          className="relative block w-full overflow-hidden rounded-[1.375rem] p-5 text-left text-white shadow-[0_10px_30px_-12px_rgba(120,40,200,0.6)] transition active:scale-[0.98]"
-          style={{ background: 'linear-gradient(140deg, #b35cf0 0%, #7b3fe4 55%, #5a3bd6 100%)' }}
+          className="press relative block w-full overflow-hidden rounded-[28px] p-5 text-left text-white shadow-[0_6px_0_#4b23a8] active:shadow-[0_2px_0_#4b23a8]"
+          style={{ background: 'linear-gradient(140deg, #b56cff 0%, #8b45f0 55%, #6a3ae0 100%)' }}
         >
           <SimArt />
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[12px] font-semibold">
-            <Icon name="star" size={12} /> Začni tady
+          <span aria-hidden="true" className="absolute -left-8 -top-10 h-32 w-32 rounded-full bg-white/10" />
+          <span className="relative inline-flex items-center gap-1 rounded-full bg-[#ffd23f] px-2.5 py-0.5 text-[12px] font-extrabold text-[#5a3a00] shadow-[0_2px_0_#c99a00]">
+            <Icon name="star" size={12} strokeWidth={2.8} /> Začni tady
           </span>
-          <span className="mt-3 block text-[26px] font-bold leading-tight">{sim.title}</span>
-          <span className="mt-1 block max-w-[60%] text-[15px] text-white/85">{sim.desc}. Uvidíš dovnitř, jak stavítka fungují.</span>
-          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[15px] font-semibold text-[#7b3fe4]">
-            <Icon name="play" size={15} /> Spustit
+          <span className="relative mt-3 block font-display text-[32px] font-bold leading-tight">{sim.title}</span>
+          <span className="relative mt-1 block max-w-[60%] text-[15px] font-semibold text-white/90">{sim.desc}. Uvidíš dovnitř, jak stavítka fungují.</span>
+          <span className="relative mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 font-display text-[17px] font-semibold text-[#7b3fe4] shadow-[0_4px_0_rgba(27,21,51,0.25)]">
+            <Icon name="play" size={16} strokeWidth={2.6} /> Hrát
           </span>
         </button>
 
         <GroupLabel>Další hry</GroupLabel>
-        <ListGroup>
-          {MODES.slice(1).map((m, i, arr) => (
-            <ListRow
-              key={m.id}
-              icon={m.icon}
-              color={m.color}
-              title={m.title}
-              sub={m.desc}
-              value={m.id === 'drills' ? `${doneToday}/${today.length}` : m.id === 'badges' ? `${earned}/${BADGES.length}` : undefined}
-              onClick={() => setView(m.id)}
-              last={i === arr.length - 1}
-            />
-          ))}
-        </ListGroup>
+        <div className="grid grid-cols-2 gap-3">
+          {MODES.slice(1).map((m) => {
+            const badge = m.id === 'drills' ? `${doneToday}/${today.length}` : m.id === 'badges' ? `${earned}/${BADGES.length}` : null;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setView(m.id)}
+                className="press relative flex min-h-[150px] flex-col items-start overflow-hidden rounded-[24px] p-3.5 text-left text-white"
+                style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${m.color} 82%, #fff), ${m.color})`, boxShadow: `0 5px 0 color-mix(in srgb, ${m.color} 62%, #1b1533)` }}
+              >
+                <span aria-hidden="true" className="absolute -bottom-6 -right-6 h-24 w-24 rounded-full bg-white/15" />
+                <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-white/25">
+                  <Icon name={m.icon} size={24} strokeWidth={2.4} />
+                </span>
+                {badge && <span className="absolute right-3 top-3 rounded-full bg-white/25 px-2 py-0.5 text-[13px] font-extrabold">{badge}</span>}
+                <span className="mt-auto pt-4 font-display text-[19px] font-semibold leading-tight">{m.title}</span>
+                <span className="mt-0.5 line-clamp-2 text-[12px] font-bold leading-snug text-white/85">{m.desc}</span>
+              </button>
+            );
+          })}
+        </div>
       </motion.div>
     );
   }
 
   return (
     <motion.div key={cur.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 38 }}>
-      <button onClick={() => setView(null)} className="-ml-1 mb-1 inline-flex items-center text-[17px] text-brass-500 active:opacity-50">
-        <Icon name="chevronLeft" size={22} strokeWidth={2.4} /> Trénink
-      </button>
+      <BackButton label="Trénink" onClick={() => setView(null)} />
       <div className="mb-4 flex items-center gap-3 px-1">
-        <IconTile icon={cur.icon} color={cur.color} size={40} />
-        <h1 className="font-display text-[30px] font-bold leading-tight text-slate-50">{cur.title}</h1>
+        <IconTile icon={cur.icon} color={cur.color} size={52} />
+        <h1 className="font-display text-[32px] font-bold leading-tight text-slate-50">{cur.title}</h1>
       </div>
       {cur.id === 'simulator' && <SimulatorPanel />}
       {cur.id === 'quiz' && <QuizGame />}

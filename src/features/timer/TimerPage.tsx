@@ -7,7 +7,7 @@ import { sound } from '../../lib/audio';
 import { vibrate } from '../../lib/haptics';
 import { BeltBadge, Button, Card, GroupLabel, IconTile, ListGroup, ListRow, PageHeader, SectionTitle, Segmented, SelectRow, Sheet, Switch } from '../../components/ui';
 import { IOS } from '../../lib/colors';
-import { Icon } from '../../components/Icon';
+import { Icon, type IconName } from '../../components/Icon';
 import { TECHNIQUES } from '../../data/labels';
 import type { Penalty, SolveRecord, Technique } from '../../types';
 import { useAudioTrigger } from './useAudioTrigger';
@@ -209,7 +209,10 @@ export function TimerPage() {
 
   const setPenalty = (s: SolveRecord, p: Penalty) => updateSolve(s.id, { penalty: s.penalty === p ? 'none' : p });
 
-  const digitColor = phase === 'ready' ? 'text-emerald-300' : phase === 'holding' ? 'text-red-300' : 'text-slate-50';
+  // the whole pad changes colour: blue = idle, red = keep holding, green = let go, orange = inspection
+  const padBg =
+    phase === 'ready' ? IOS.green : phase === 'holding' ? IOS.red : phase === 'inspect' ? IOS.orange : 'linear-gradient(155deg, color-mix(in srgb, var(--tint-l) 78%, #fff), var(--tint-l) 55%, color-mix(in srgb, var(--tint-l) 80%, #6b2bd9))';
+  const padLip = phase === 'ready' ? '#14883f' : phase === 'holding' ? '#c2303d' : phase === 'inspect' ? '#c4600e' : 'var(--tint-shade)';
 
   const mainText = (() => {
     if (phase === 'inspect' || ((phase === 'holding' || phase === 'ready') && prevPhase.current === 'inspect')) {
@@ -239,24 +242,24 @@ export function TimerPage() {
       <PageHeader title="Stopky" />
 
       {/* What am I training on – one row, details in a sheet */}
-      <button type="button" onClick={() => setSetupOpen(true)} className="card flex w-full items-center gap-3 px-4 py-3 text-left transition active:opacity-70">
-        <IconTile icon="lock" color={IOS.orange} size={40} />
+      <button type="button" onClick={() => setSetupOpen(true)} className="card press flex w-full items-center gap-3 px-3.5 py-3 text-left active:shadow-none">
+        <IconTile icon="lock" color={IOS.orange} size={44} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[17px] font-semibold text-slate-50">{lock ? `${lock.brand} ${lock.name}` : 'Vyber zámek'}</span>
-          <span className="block truncate text-[13px] text-slate-400">
+          <span className="block text-[12px] font-extrabold uppercase tracking-wider text-slate-500">Trénuješ na</span>
+          <span className="block truncate font-display text-[19px] font-semibold leading-tight text-slate-50">{lock ? `${lock.brand} ${lock.name}` : 'Vyber zámek'}</span>
+          <span className="block truncate text-[13px] font-semibold text-slate-400">
             {pick ? pick.name : 'bez planžety'} · {cfg.technique}
             {settings.audioTrigger ? ' · mikrofon' : ''}
           </span>
         </span>
         {lock && <BeltBadge belt={lock.belt} size="sm" />}
-        <Icon name="chevronRight" size={16} strokeWidth={2.6} className="shrink-0 text-slate-600" />
+        <Icon name="chevronRight" size={18} strokeWidth={3} className="shrink-0 text-slate-600" />
       </button>
 
       {/* Stackmat pad with ring dial */}
       <div
-        className={`card no-select touch-none relative mt-3 flex h-[42vh] min-h-[300px] cursor-pointer flex-col items-center justify-center transition-colors duration-150 ${
-          phase === 'ready' ? 'bg-ok/10' : phase === 'holding' ? 'bg-bad/[0.07]' : ''
-        }`}
+        className="no-select touch-none relative mt-4 flex h-[42vh] min-h-[310px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[30px] text-white"
+        style={{ background: padBg, boxShadow: `0 6px 0 ${padLip}` }}
         onPointerDown={onPadDown}
         onPointerUp={onPadUp}
         onPointerCancel={onPadUp}
@@ -265,41 +268,50 @@ export function TimerPage() {
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <div className="absolute left-3 top-3 flex gap-1.5 text-[12px] font-semibold">
+        {/* playful background bubbles */}
+        <span aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-8 h-48 w-48 rounded-full bg-white/10" />
+        <div className="absolute left-3 top-3 flex gap-1.5 text-[12px] font-extrabold">
           {settings.audioTrigger && (
-            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${mic.status === 'on' ? 'bg-ok/15 text-emerald-300' : 'bg-bad/15 text-red-300'}`}>
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1">
               <Icon name="mic" size={11} /> {mic.status === 'on' ? 'mikrofon' : mic.status}
             </span>
           )}
-          {settings.inspectionSec > 0 && <span className="rounded-full bg-fill px-2 py-0.5 text-slate-300">prohlídka {settings.inspectionSec} s</span>}
-          {required === 2 && <span className="rounded-full bg-fill px-2 py-0.5 text-slate-300">2 prsty</span>}
+          {settings.inspectionSec > 0 && <span className="rounded-full bg-white/20 px-2.5 py-1">prohlídka {settings.inspectionSec} s</span>}
+          {required === 2 && <span className="rounded-full bg-white/20 px-2.5 py-1">2 prsty</span>}
         </div>
         <TimerRing phase={phase} progress={ringProgress}>
-          <div className="text-[13px] font-semibold text-slate-400">
+          <div className="rounded-full bg-white/20 px-3 py-0.5 text-[13px] font-extrabold uppercase tracking-wider">
             {phase === 'idle' && (last ? 'Poslední pokus' : 'Připraveno')}
             {phase === 'inspect' && 'Prohlídka'}
             {phase === 'holding' && 'Drž…'}
-            {phase === 'ready' && <span className="text-emerald-300">Pusť!</span>}
+            {phase === 'ready' && 'Pusť!'}
             {phase === 'stopped' && 'Hotovo'}
           </div>
           <motion.div
             key={phase === 'stopped' ? lastId : 'live'}
             initial={phase === 'stopped' ? { scale: 1.08 } : false}
             animate={{ scale: 1 }}
-            className={`font-mono font-semibold leading-none tracking-tight ${mainText.length > 6 ? 'text-[44px]' : 'text-[58px]'} ${digitColor}`}
+            className={`tabular mt-1 font-mono font-black leading-none tracking-tight drop-shadow-[0_3px_0_rgba(27,21,51,0.18)] ${mainText.length > 6 ? 'text-[46px]' : 'text-[62px]'}`}
           >
             {mainText}
           </motion.div>
-          <div className="mt-1 h-5 text-[13px] font-semibold text-brass-500">{Number.isFinite(stats.best) ? `Rekord ${formatTime(stats.best)}` : ''}</div>
+          <div className="mt-1.5 flex h-5 items-center gap-1 text-[14px] font-extrabold text-white/85">
+            {Number.isFinite(stats.best) && (
+              <>
+                <Icon name="trophy" size={14} strokeWidth={2.6} /> Rekord {formatTime(stats.best)}
+              </>
+            )}
+          </div>
         </TimerRing>
-        <div className="mt-4 text-[15px] text-slate-400">
+        <div className="mt-4 text-[16px] font-bold text-white/90">
           {phase === 'idle' && (settings.inspectionSec ? 'Klepni pro prohlídku · podrž pro start' : `Podrž ${required === 2 ? 'dvěma prsty' : 'prst'} a pusť pro start`)}
           {phase === 'inspect' && 'Podrž a pusť pro start'}
           {phase === 'holding' && 'Drž, dokud se kruh nezazelená'}
           {phase === 'ready' && 'Pusť pro start'}
           {phase === 'stopped' && 'Podrž znovu pro další pokus'}
         </div>
-        <div className="absolute bottom-3 hidden text-[12px] text-slate-500 sm:block">Na počítači: mezerník</div>
+        <div className="absolute bottom-3 hidden text-[12px] font-semibold text-white/70 sm:block">Na počítači: mezerník</div>
       </div>
 
       {/* A new personal record gets a share button */}
@@ -311,7 +323,7 @@ export function TimerPage() {
           onClick={() =>
             shareRecord({ time: effectiveTime(last), lock: lock ? `${lock.brand} ${lock.name}` : 'bez zámku', belt: lock?.belt, technique: last.technique, date: last.date, title: 'Nový rekord!' }).catch(() => {})
           }
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#ff9500] to-[#ff5e3a] py-3 text-[16px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(255,120,0,0.6)]"
+          className="press mt-4 flex w-full items-center justify-center gap-2 rounded-[18px] bg-gradient-to-r from-[#ffb01a] to-[#ff6a2b] py-3.5 font-display text-[18px] font-semibold text-white shadow-[0_4px_0_#c94e14]"
         >
           <Icon name="trophy" size={18} /> Nový rekord! Sdílet
         </motion.button>
@@ -320,7 +332,7 @@ export function TimerPage() {
       {/* Last solve actions */}
       <AnimatePresence>
         {last && (phase === 'stopped' || phase === 'idle') && (
-          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 grid grid-cols-4 gap-2">
+          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 grid grid-cols-4 gap-2">
             <Button size="sm" variant={last.penalty === '+2' ? 'brass' : 'steel'} onClick={() => setPenalty(last, '+2')}>
               +2
             </Button>
@@ -347,47 +359,46 @@ export function TimerPage() {
       </AnimatePresence>
 
       {/* Three numbers that matter; the rest lives in Statistiky */}
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-        <QuickStat label="Rekord" value={formatTime(stats.best)} accent />
-        <QuickStat label="Průměr z 5" value={formatTime(avg5?.current ?? NaN)} />
-        <QuickStat label="Otevřeno" value={`${stats.solved}/${stats.count}`} />
+      <div className="mt-4 grid grid-cols-3 gap-2.5 text-center">
+        <QuickStat label="Rekord" value={formatTime(stats.best)} icon="trophy" color={IOS.orange} />
+        <QuickStat label="Průměr z 5" value={formatTime(avg5?.current ?? NaN)} icon="chart" color={IOS.pink} />
+        <QuickStat label="Otevřeno" value={`${stats.solved}/${stats.count}`} icon="unlock" color={IOS.green} />
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => navigate('library', { library: 'help' })} className="flex items-center justify-center gap-1 py-2 text-[15px] text-brass-500 active:opacity-50">
-          <Icon name="help" size={16} /> Nejde to?
-        </button>
-        <button type="button" onClick={() => navigate('stats')} className="flex items-center justify-center gap-1 py-2 text-[15px] text-brass-500 active:opacity-50">
-          Průměry a grafy <Icon name="chevronRight" size={15} strokeWidth={2.6} />
-        </button>
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        <Button onClick={() => navigate('library', { library: 'help' })} icon="help">
+          Nejde to?
+        </Button>
+        <Button onClick={() => navigate('stats')} icon="chart">
+          Grafy
+        </Button>
       </div>
 
       {/* Recent attempts */}
       <SectionTitle sub={lock ? `${lock.brand} ${lock.name}` : 'Všechny zámky'}>Poslední pokusy</SectionTitle>
       {recent.length === 0 ? (
-        <Card className="px-4 py-6 text-center text-[15px] text-slate-400">Zatím žádné časy. Podrž stopky a jdi na to!</Card>
+        <Card className="px-4 py-6 text-center text-[15px] font-semibold text-slate-400">Zatím žádné časy. Podrž stopky a jdi na to!</Card>
       ) : (
-        <Card className="divide-y divide-sep">
+        <Card className="divide-y-2 divide-sep overflow-hidden">
           {shown.map((s, i) => {
             const n = scoped.length - i;
             const isPb = Number.isFinite(effectiveTime(s)) && effectiveTime(s) === stats.best;
             return (
-              <button key={s.id} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-fill-strong" onClick={() => setDetail(s)}>
-                <span className="w-7 font-mono text-[13px] text-slate-500">{n}</span>
-                <span className={`flex w-24 items-center gap-1 font-mono text-[17px] font-semibold ${s.penalty === 'DNF' ? 'text-red-300' : isPb ? 'text-brass-500' : 'text-slate-50'}`}>
-                  {formatSolve(s.time, s.penalty)}
-                  {isPb && <Icon name="star" size={13} strokeWidth={2.6} />}
+              <button key={s.id} className="flex w-full items-center gap-3 px-3.5 py-3 text-left active:bg-fill" onClick={() => setDetail(s)}>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] text-[13px] font-black ${isPb ? 'bg-[#ffbf1a] text-[#6b4300]' : 'bg-fill text-slate-400'}`}>
+                  {isPb ? <Icon name="star" size={15} strokeWidth={2.8} /> : n}
                 </span>
-                <span className="flex flex-1 items-center gap-1.5 truncate text-[13px] text-slate-400">
+                <span className={`tabular w-24 font-mono text-[18px] font-black ${s.penalty === 'DNF' ? 'text-red-300' : isPb ? 'text-brass-500' : 'text-slate-50'}`}>{formatSolve(s.time, s.penalty)}</span>
+                <span className="flex flex-1 items-center gap-1.5 truncate text-[13px] font-bold text-slate-400">
                   {s.technique}
                   {s.source === 'audio' && <Icon name="mic" size={13} />}
                   {s.source === 'gauntlet' && <Icon name="flag" size={13} />}
                   {s.note && <Icon name="note" size={13} />}
                 </span>
-                <span className="text-[13px] text-slate-500">{relativeDay(s.date)}</span>
+                <span className="text-[13px] font-semibold text-slate-500">{relativeDay(s.date)}</span>
               </button>
             );
           })}
-          <button className="w-full px-4 py-3 text-center text-[15px] text-brass-500" onClick={() => setHistoryOpen(true)}>
+          <button className="w-full px-4 py-3.5 text-center text-[15px] font-extrabold text-brass-500 active:bg-fill" onClick={() => setHistoryOpen(true)}>
             {recent.length > 5 ? `Všechny pokusy a úpravy (${scoped.length})` : 'Upravit pokusy'}
           </button>
         </Card>
@@ -399,16 +410,16 @@ export function TimerPage() {
       <AnimatePresence>
         {phase === 'running' && (
           <motion.div
-            className="no-select touch-none fixed inset-0 z-[70] flex cursor-pointer flex-col items-center justify-center bg-well"
+            className="no-select touch-none fixed inset-0 z-[70] flex cursor-pointer flex-col items-center justify-center bg-brass-500 text-white"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.08 }}
             onPointerDown={() => stop()}
           >
-            <div className="font-mono text-[24vw] font-bold leading-none tabular text-slate-50">{settings.hideTimeWhileRunning ? '••.••' : formatTime(display)}</div>
-            <div className="mt-6 rounded-full border-2 border-bad/60 px-8 py-3 text-lg font-bold tracking-[0.3em] text-red-300">STOP</div>
-            <div className="absolute bottom-[calc(1.5rem+var(--safe-bottom))] text-center text-sm text-slate-500">
+            <div className="font-mono text-[24vw] font-black leading-none tabular text-white drop-shadow-[0_4px_0_rgba(27,21,51,0.2)]">{settings.hideTimeWhileRunning ? '••.••' : formatTime(display)}</div>
+            <div className="mt-6 rounded-full bg-bad px-10 py-3.5 font-display text-xl font-semibold tracking-[0.25em] text-white shadow-[0_5px_0_#c2303d]">STOP</div>
+            <div className="absolute bottom-[calc(1.5rem+var(--safe-bottom))] text-center text-sm font-bold text-white/80">
               Klepni kamkoliv – kloubem, dlaní, loktem
               {settings.audioTrigger && mic.status === 'on' && (
                 <div className="mt-2 flex items-center justify-center gap-2">
@@ -419,7 +430,7 @@ export function TimerPage() {
                 </div>
               )}
             </div>
-            {lock && <div className="absolute top-[calc(1.5rem+var(--safe-top))] text-sm text-slate-500">{lock.brand} {lock.name}</div>}
+            {lock && <div className="absolute top-[calc(1.5rem+var(--safe-top))] rounded-full bg-white/20 px-3 py-1 text-sm font-bold">{lock.brand} {lock.name}</div>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -466,11 +477,14 @@ function NoteSheet({ solve, onClose }: { solve: SolveRecord | null; onClose: () 
   );
 }
 
-function QuickStat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+function QuickStat({ label, value, icon, color }: { label: string; value: string; icon: IconName; color: string }) {
   return (
-    <div className="card px-2 py-2.5">
-      <div className="text-[13px] text-slate-400">{label}</div>
-      <div className={`font-mono text-[19px] font-semibold ${accent ? 'text-brass-500' : 'text-slate-50'}`}>{value}</div>
+    <div className="card flex flex-col items-center px-2 pb-2.5 pt-3">
+      <span className="mb-1 flex h-8 w-8 items-center justify-center rounded-[11px]" style={{ background: `color-mix(in srgb, ${color} 16%, transparent)`, color }}>
+        <Icon name={icon} size={18} strokeWidth={2.5} />
+      </span>
+      <div className="tabular font-mono text-[20px] font-black leading-tight text-slate-50">{value}</div>
+      <div className="text-[12px] font-bold text-slate-400">{label}</div>
     </div>
   );
 }
@@ -513,7 +527,7 @@ function SetupSheet({ open, onClose, micLevel, micStatus }: { open: boolean; onC
         />
       </ListGroup>
       {lock && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-4 text-[13px] text-slate-400">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-4 text-[13px] font-semibold text-slate-400">
           <BeltBadge belt={lock.belt} size="sm" />
           <span>
             {lock.pins} pinů · {lock.pinConfig.filter((p) => p.type !== 'standard' && p.type !== 'unknown').length} bezpečnostních
@@ -523,7 +537,7 @@ function SetupSheet({ open, onClose, micLevel, micStatus }: { open: boolean; onC
       )}
       {data.locks.length === 0 && (
         <button
-          className="mt-2 px-4 text-[15px] text-brass-500"
+          className="mt-2 px-4 text-[15px] font-extrabold text-brass-500"
           onClick={() => {
             onClose();
             navigate('gear');
@@ -565,18 +579,18 @@ function TimerRing({ phase, progress, children }: { phase: string; progress: num
   const size = 232;
   const r = 104;
   const c = 2 * Math.PI * r;
-  const color = phase === 'ready' ? 'var(--color-ok)' : phase === 'holding' ? 'var(--color-bad)' : phase === 'inspect' ? '#FF9500' : 'var(--color-brass-500)';
+  const color = '#ffffff';
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-fill)" strokeWidth={14} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.22)" strokeWidth={16} />
         <motion.circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
           stroke={color}
-          strokeWidth={14}
+          strokeWidth={16}
           strokeLinecap="round"
           strokeDasharray={c}
           animate={{ strokeDashoffset: c * (1 - progress) }}

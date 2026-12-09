@@ -2,9 +2,9 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useStore } from '../../store/AppStore';
-import { Button, Card, IconTile, ListGroup, ListRow, PageHeader, Rings, SectionTitle } from '../../components/ui';
+import { Button, Card, IconTile, ListGroup, ListRow, PageHeader, Rings, SectionTitle, Segmented } from '../../components/ui';
 import { IOS } from '../../lib/colors';
-import { Icon } from '../../components/Icon';
+import { Icon, type IconName } from '../../components/Icon';
 import { ToolArt } from '../../components/svg/ToolArt';
 import { HistorySheet } from '../timer/SolveEditor';
 import { shareRecord } from '../../lib/shareCard';
@@ -78,6 +78,7 @@ export function StatsPage() {
   const [showTable, setShowTable] = useState(false);
   const [showAllCombos, setShowAllCombos] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [view, setView] = useState<'overview' | 'progress' | 'gear'>('overview');
   const lockOf = (id: string | null) => data.locks.find((x) => x.id === id);
   const lockName = (id: string | null) => {
     const l = lockOf(id);
@@ -293,12 +294,24 @@ export function StatsPage() {
   return (
     <div>
       <PageHeader title="Statistiky" subtitle="Jak se ti daří a kde máš rezervy" />
+      <Segmented
+        className="mb-4"
+        value={view}
+        onChange={setView}
+        options={[
+          { id: 'overview', label: 'Přehled' },
+          { id: 'progress', label: 'Pokrok' },
+          { id: 'gear', label: 'Zámky a nástroje' },
+        ]}
+      />
 
+      {view === 'overview' && (
+        <>
       {/* Summary – Apple Fitness style rings */}
       <Card className="p-4">
         <div className="flex items-center justify-between">
-          <span className="text-[17px] font-semibold text-slate-50">Tento týden</span>
-          <span className="text-[13px] text-slate-400">
+          <span className="font-display text-[22px] font-semibold text-slate-50">Tento týden</span>
+          <span className="text-[13px] font-bold text-slate-400">
             celkem {all.solved}/{all.count} otevřeno
           </span>
         </div>
@@ -334,17 +347,16 @@ export function StatsPage() {
 
       {/* Records */}
       <SectionTitle>Osobní rekordy</SectionTitle>
-      <ListGroup>
-        <ListRow icon="trophy" color={IOS.orange} title="Nejrychlejší otevření" sub={pbSolve ? lockName(pbSolve.lockId) : 'zatím žádné'} value={<span className="font-mono font-semibold text-slate-50">{formatTime(all.best)}</span>} />
-        <ListRow icon="target" color={IOS.purple} title="Nejlepší průměr z 5" sub={ao5?.lock ?? 'chce 5 pokusů na jednom zámku'} value={<span className="font-mono font-semibold text-slate-50">{formatTime(ao5?.v)}</span>} />
-        <ListRow icon="star" color={IOS.teal} title="Nejlepší průměr z 12" sub={ao12?.lock ?? 'chce 12 pokusů na jednom zámku'} value={<span className="font-mono font-semibold text-slate-50">{formatTime(ao12?.v)}</span>} />
-        <ListRow icon="timer" color={IOS.indigo} title="Čas u stopek" sub={`${practice.days.size} ${plural(practice.days.size, 'tréninkový den', 'tréninkové dny', 'tréninkových dní')}`} value={formatDuration(all.totalTime)} />
-        <ListRow icon="flame" color={IOS.red} title="Nejdelší série" value={`${practice.longest} ${plural(practice.longest, 'den', 'dny', 'dní')}`} last />
-      </ListGroup>
+      <div className="grid grid-cols-2 gap-2.5">
+        <RecordTile icon="trophy" color={IOS.orange} label="Nejrychlejší" value={formatTime(all.best)} sub={pbSolve ? lockName(pbSolve.lockId) : 'zatím žádné'} />
+        <RecordTile icon="target" color={IOS.purple} label="Průměr z 5" value={formatTime(ao5?.v)} sub={ao5?.lock ?? 'chce 5 pokusů na zámku'} />
+        <RecordTile icon="star" color={IOS.teal} label="Průměr z 12" value={formatTime(ao12?.v)} sub={ao12?.lock ?? 'chce 12 pokusů na zámku'} />
+        <RecordTile icon="flame" color={IOS.red} label="Nejdelší série" value={`${practice.longest} ${plural(practice.longest, 'den', 'dny', 'dní')}`} sub={`${formatDuration(all.totalTime)} u stopek`} />
+      </div>
       {pbSolve && (
-        <button
-          type="button"
-          className="mt-2 flex w-full items-center justify-center gap-1.5 py-2 text-[15px] text-brass-500 active:opacity-50"
+        <Button
+          className="mt-3 w-full"
+          icon="upload"
           onClick={() =>
             shareRecord({
               time: effectiveTime(pbSolve),
@@ -355,10 +367,14 @@ export function StatsPage() {
             }).catch(() => {})
           }
         >
-          <Icon name="upload" size={17} /> Sdílet rekord jako obrázek
-        </button>
+          Sdílet rekord jako obrázek
+        </Button>
+      )}
+        </>
       )}
 
+      {view === 'progress' && (
+        <>
       {/* Progress */}
       <SectionTitle sub="Každá tečka je jeden pokus, čára ukazuje průměr z posledních pěti">Tvůj pokrok</SectionTitle>
       <Card className="overflow-hidden p-4">
@@ -503,6 +519,38 @@ export function StatsPage() {
         </div>
       </Card>
 
+      {/* Techniques */}
+      {tech.length > 0 && (
+        <>
+          <SectionTitle>Techniky</SectionTitle>
+          <Card className="space-y-3 p-4">
+            {tech.map((t) => (
+              <div key={t.name}>
+                <div className="flex items-baseline justify-between text-sm">
+                  <span className="font-bold text-slate-100">{t.name}</span>
+                  <span className="text-xs text-slate-400">
+                    <b className="font-mono text-slate-200">{t.count}×</b> · průměr {formatTime(t.avg)}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-fill">
+                  <motion.div
+                    className="h-full rounded-full bg-brass-500"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${(t.count / techTotal) * 100}%` }}
+                    transition={{ duration: 0.7 }}
+                  />
+                </div>
+              </div>
+            ))}
+          </Card>
+        </>
+      )}
+
+        </>
+      )}
+
+      {view === 'gear' && (
+        <>
       {/* Tools */}
       <SectionTitle sub="Kolikrát ti který nástroj pomohl zámek otevřít">Oblíbené nástroje</SectionTitle>
       <Card className="p-2">
@@ -576,33 +624,6 @@ export function StatsPage() {
         <Card className="px-4 py-4 text-sm text-slate-500">Zatím bez dat.</Card>
       )}
 
-      {/* Techniques */}
-      {tech.length > 0 && (
-        <>
-          <SectionTitle>Techniky</SectionTitle>
-          <Card className="space-y-3 p-4">
-            {tech.map((t) => (
-              <div key={t.name}>
-                <div className="flex items-baseline justify-between text-sm">
-                  <span className="font-bold text-slate-100">{t.name}</span>
-                  <span className="text-xs text-slate-400">
-                    <b className="font-mono text-slate-200">{t.count}×</b> · průměr {formatTime(t.avg)}
-                  </span>
-                </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-fill">
-                  <motion.div
-                    className="h-full rounded-full bg-brass-500"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${(t.count / techTotal) * 100}%` }}
-                    transition={{ duration: 0.7 }}
-                  />
-                </div>
-              </div>
-            ))}
-          </Card>
-        </>
-      )}
-
       {/* Locks ranking */}
       <SectionTitle sub="Kde se cítíš jistě a co tě ještě potrápí">Zámky</SectionTitle>
       <div className="space-y-3">
@@ -634,6 +655,22 @@ export function StatsPage() {
         <ListRow icon="help" color={IOS.teal} title="Rekord v kvízu" value={quizBest ? `${quizBest} b.` : '—'} />
         <ListRow icon="flag" color={IOS.red} title="Gauntlet" sub={gauntletPb ? `${gauntletPb.difficulty} · hodnocení ${gauntletPb.rank}` : 'na reálných zámcích'} value={formatTime(gauntletPb?.time)} last />
       </ListGroup>
+        </>
+      )}
+    </div>
+  );
+}
+
+function RecordTile({ icon, color, label, value, sub }: { icon: IconName; color: string; label: string; value: string; sub: string }) {
+  return (
+    <div className="card relative overflow-hidden p-3">
+      <span aria-hidden="true" className="absolute -right-5 -top-5 h-16 w-16 rounded-full" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)` }} />
+      <IconTile icon={icon} color={color} size={36} />
+      <div className="tabular mt-2 font-mono text-[24px] font-black leading-tight text-slate-50">{value}</div>
+      <div className="text-[13px] font-extrabold" style={{ color }}>
+        {label}
+      </div>
+      <div className="truncate text-[12px] font-semibold text-slate-400">{sub}</div>
     </div>
   );
 }
@@ -641,12 +678,12 @@ export function StatsPage() {
 function RingLegend({ color, label, value, sub }: { color: string; label: string; value: string; sub: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-[13px] font-semibold" style={{ color }}>
+      <div className="text-[13px] font-extrabold" style={{ color }}>
         {label}
       </div>
       <div className="flex items-baseline gap-1.5">
-        <span className="font-mono text-[20px] font-semibold leading-tight text-slate-50">{value}</span>
-        <span className="truncate text-[13px] text-slate-400">{sub}</span>
+        <span className="font-mono text-[21px] font-black leading-tight text-slate-50">{value}</span>
+        <span className="truncate text-[13px] font-semibold text-slate-400">{sub}</span>
       </div>
     </div>
   );
@@ -657,8 +694,8 @@ function LockChip({ active, belt, onClick, children }: { active: boolean; belt?:
     <button
       type="button"
       onClick={onClick}
-      className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] transition ${
-        active ? 'bg-brass-500 font-semibold text-white' : 'bg-fill font-medium text-slate-100'
+      className={`press mb-1 flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 px-3.5 py-1.5 text-[14px] font-extrabold ${
+        active ? 'border-transparent bg-brass-500 text-white shadow-[0_3px_0_var(--tint-shade)]' : 'border-edge bg-card text-slate-300 shadow-[0_3px_0_var(--color-edge)]'
       }`}
     >
       {belt && <span className="h-2.5 w-2.5 rounded-full ring-1 ring-sep" style={{ background: beltOf(belt).color }} />}
@@ -686,7 +723,7 @@ function LockGroup<T extends Ranked>({
     <ListGroup>
       <div className="flex items-center gap-3 px-4 pb-1 pt-3">
         <IconTile icon={tone === 'comfort' ? 'check' : 'target'} color={tone === 'comfort' ? IOS.green : IOS.red} />
-        <span className="text-[17px] font-semibold text-slate-50">{title}</span>
+        <span className="font-display text-[19px] font-semibold text-slate-50">{title}</span>
       </div>
       {items.length ? (
         items.map((r, i) => {
@@ -695,20 +732,20 @@ function LockGroup<T extends Ranked>({
             <div key={r.lock.id} className="relative flex items-center gap-3 py-2.5 pl-[58px] pr-4">
               <span className="absolute left-[25px] h-3 w-3 rounded-full ring-1 ring-sep" style={{ background: b.color }} title={`${b.label} pás`} />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[16px] text-slate-50">
+                <div className="truncate text-[16px] font-bold text-slate-50">
                   {r.lock.brand} {r.lock.name}
                 </div>
-                <div className="text-[13px] text-slate-400">
+                <div className="text-[13px] font-semibold text-slate-400">
                   {metric(r)} · {r.solves.length} {plural(r.solves.length, 'pokus', 'pokusy', 'pokusů')}
                 </div>
               </div>
               {action?.(r)}
-              {i < items.length - 1 && <span className="absolute bottom-0 left-[58px] right-0 h-px bg-sep" />}
+              {i < items.length - 1 && <span className="absolute bottom-0 left-[58px] right-0 h-[2px] bg-sep" />}
             </div>
           );
         })
       ) : (
-        <p className="px-4 pb-3 pl-[58px] text-[15px] text-slate-400">Zatím bez dat.</p>
+        <p className="px-4 pb-3 pl-[58px] text-[15px] font-semibold text-slate-400">Zatím bez dat.</p>
       )}
     </ListGroup>
   );

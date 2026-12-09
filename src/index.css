@@ -1,190 +1,195 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/nunito/wght.css';
+@import '@fontsource-variable/fredoka/wght.css';
 
 /*
- * iOS-inspired design tokens. Light is the default; dark mirrors iOS dark mode.
+ * Playful "chunky" design tokens: rounded type, solid edges and 3D lips.
  * Utilities keep their historic names (slate = label greys, brass = tint/accent,
  * ink = backgrounds) so every component follows the theme switch.
  */
 @theme {
-  --color-slate-50: #000000;
-  --color-slate-100: #1c1c1e;
-  --color-slate-200: #2c2c2e;
-  --color-slate-300: #3a3a3c;
-  --color-slate-400: #6c6c70;
-  --color-slate-500: #7a7a80;
-  --color-slate-600: #aeaeb2;
-  --color-slate-700: #c7c7cc;
-  --color-slate-800: #d1d1d6;
-  --color-slate-900: #e5e5ea;
-  --color-slate-950: #f2f2f7;
-  --color-steel-300: #3a3a3c;
-  --color-steel-400: #6c6c70;
-  --color-ink-950: #f2f2f7;
+  /* text ramp: 50 = strongest ink … 950 = page background (names kept from the iOS era) */
+  --color-slate-50: #1b1533;
+  --color-slate-100: #2a2345;
+  --color-slate-200: #3a3356;
+  --color-slate-300: #4e4769;
+  --color-slate-400: #6d6789;
+  --color-slate-500: #8a85a3;
+  --color-slate-600: #b1acc6;
+  --color-slate-700: #ccc8dc;
+  --color-slate-800: #dcd8e8;
+  --color-slate-900: #e9e6f2;
+  --color-slate-950: #f4f1fb;
+  --color-steel-300: #4e4769;
+  --color-steel-400: #6d6789;
+  --color-ink-950: #f4f1fb;
   --color-ink-900: #ffffff;
   --color-ink-850: #ffffff;
   --color-panel: #ffffff;
-  --color-edge: #d1d1d6;
+  --color-edge: #e5e0f1;
   --color-card: #ffffff;
-  --color-well: #f2f2f7;
-  --color-fill: rgba(118, 118, 128, 0.12);
-  --color-fill-strong: rgba(118, 118, 128, 0.22);
-  --color-sep: rgba(60, 60, 67, 0.17);
+  --color-well: #efebf8;
+  --color-fill: rgba(91, 74, 150, 0.08);
+  --color-fill-strong: rgba(91, 74, 150, 0.15);
+  --color-sep: #eeebf6;
   --color-seg: #ffffff;
-  --color-bar: rgba(249, 249, 249, 0.9);
+  --color-bar: rgba(255, 255, 255, 0.92);
   --color-brass-200: var(--tint);
   --color-brass-300: var(--tint);
   --color-brass-400: var(--tint);
   --color-brass-500: var(--tint);
   --color-brass-600: var(--tint-press);
-  --color-azure-400: #0071a4;
-  --color-emerald-200: #248a3d;
-  --color-emerald-300: #248a3d;
-  --color-emerald-400: #248a3d;
-  --color-emerald-500: #34c759;
-  --color-emerald-600: #248a3d;
-  --color-emerald-950: #e7f7eb;
-  --color-red-200: #d70015;
-  --color-red-300: #d70015;
-  --color-red-400: #d70015;
-  --color-red-950: #fdecec;
-  --color-rose-200: #d70015;
-  --color-rose-300: #d70015;
-  --color-rose-400: #ff2d55;
-  --color-amber-300: #c93400;
-  --color-orange-300: #c93400;
-  --color-orange-400: #c93400;
-  --color-orange-500: #ff9500;
-  --color-violet-400: #8944ab;
-  --color-ok: #34c759;
-  --color-bad: #ff3b30;
-  --color-coral-300: #ff9500;
-  --color-coral-400: #ff9500;
-  --color-coral-500: #ff9500;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.75rem;
-  --radius-2xl: 1.125rem;
-  --radius-3xl: 1.5rem;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Inter', system-ui, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --color-azure-400: #1a8fd6;
+  --color-emerald-200: #149a4c;
+  --color-emerald-300: #149a4c;
+  --color-emerald-400: #149a4c;
+  --color-emerald-500: #22c55e;
+  --color-emerald-600: #149a4c;
+  --color-emerald-950: #e3f9ea;
+  --color-red-200: #e5263b;
+  --color-red-300: #e5263b;
+  --color-red-400: #e5263b;
+  --color-red-950: #ffe9ec;
+  --color-rose-200: #e5263b;
+  --color-rose-300: #e5263b;
+  --color-rose-400: #ff4f8b;
+  --color-amber-300: #d45a00;
+  --color-orange-300: #d45a00;
+  --color-orange-400: #d45a00;
+  --color-orange-500: #ff8a1f;
+  --color-violet-400: #8b4dff;
+  --color-ok: #22c55e;
+  --color-bad: #ff4757;
+  --color-coral-300: #ff8a1f;
+  --color-coral-400: #ff8a1f;
+  --color-coral-500: #ff8a1f;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.375rem;
+  --radius-3xl: 1.75rem;
+  --font-sans: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  --font-display: 'Fredoka Variable', 'Fredoka', 'Nunito Variable', system-ui, sans-serif;
 }
 
 :root[data-theme='dark'] {
   --color-slate-50: #ffffff;
-  --color-slate-100: #f2f2f7;
-  --color-slate-200: #e5e5ea;
-  --color-slate-300: #d1d1d6;
-  --color-slate-400: #98989f;
-  --color-slate-500: #8d8d93;
-  --color-slate-600: #636366;
-  --color-slate-700: #48484a;
-  --color-slate-800: #3a3a3c;
-  --color-slate-900: #2c2c2e;
-  --color-slate-950: #1c1c1e;
-  --color-steel-300: #d1d1d6;
-  --color-steel-400: #98989f;
-  --color-ink-950: #000000;
-  --color-ink-900: #1c1c1e;
-  --color-ink-850: #2c2c2e;
-  --color-panel: #1c1c1e;
-  --color-edge: #38383a;
-  --color-card: #1c1c1e;
-  --color-well: #2c2c2e;
-  --color-fill: rgba(118, 118, 128, 0.24);
-  --color-fill-strong: rgba(118, 118, 128, 0.36);
-  --color-sep: rgba(84, 84, 88, 0.6);
-  --color-seg: #636366;
-  --color-bar: rgba(22, 22, 24, 0.88);
+  --color-slate-100: #f3f0ff;
+  --color-slate-200: #e3def5;
+  --color-slate-300: #cdc7e3;
+  --color-slate-400: #a39dbf;
+  --color-slate-500: #8a84a8;
+  --color-slate-600: #625c80;
+  --color-slate-700: #4a4466;
+  --color-slate-800: #3a3456;
+  --color-slate-900: #2c2746;
+  --color-slate-950: #1e1a33;
+  --color-steel-300: #cdc7e3;
+  --color-steel-400: #a39dbf;
+  --color-ink-950: #120f1f;
+  --color-ink-900: #1e1a33;
+  --color-ink-850: #28233f;
+  --color-panel: #1e1a33;
+  --color-edge: #312b4e;
+  --color-card: #1e1a33;
+  --color-well: #28233f;
+  --color-fill: rgba(170, 155, 230, 0.12);
+  --color-fill-strong: rgba(170, 155, 230, 0.22);
+  --color-sep: #2b2645;
+  --color-seg: #3a3456;
+  --color-bar: rgba(30, 26, 51, 0.92);
   --tint: var(--tint-d);
-  --color-azure-400: #64d2ff;
-  --color-emerald-200: #30d158;
-  --color-emerald-300: #30d158;
-  --color-emerald-400: #30d158;
-  --color-emerald-500: #30d158;
-  --color-emerald-600: #248a3d;
-  --color-emerald-950: #0b2a14;
-  --color-red-200: #ff6961;
-  --color-red-300: #ff6961;
-  --color-red-400: #ff6961;
-  --color-red-950: #3a0e0e;
-  --color-rose-200: #ff6961;
-  --color-rose-300: #ff6961;
-  --color-rose-400: #ff375f;
-  --color-amber-300: #ffb340;
-  --color-orange-300: #ffb340;
-  --color-orange-400: #ffb340;
-  --color-orange-500: #ff9f0a;
-  --color-violet-400: #bf5af2;
-  --color-ok: #30d158;
-  --color-bad: #ff453a;
-  --color-coral-300: #ff9f0a;
-  --color-coral-400: #ff9f0a;
-  --color-coral-500: #ff9f0a;
+  --color-azure-400: #5cc8ff;
+  --color-emerald-200: #3ee07f;
+  --color-emerald-300: #3ee07f;
+  --color-emerald-400: #3ee07f;
+  --color-emerald-500: #2fd16f;
+  --color-emerald-600: #1fa556;
+  --color-emerald-950: #0f2e1d;
+  --color-red-200: #ff7a85;
+  --color-red-300: #ff7a85;
+  --color-red-400: #ff7a85;
+  --color-red-950: #3a1220;
+  --color-rose-200: #ff7a85;
+  --color-rose-300: #ff7a85;
+  --color-rose-400: #ff6b9d;
+  --color-amber-300: #ffb35c;
+  --color-orange-300: #ffb35c;
+  --color-orange-400: #ffb35c;
+  --color-orange-500: #ff9a3d;
+  --color-violet-400: #b48cff;
+  --color-ok: #2fd16f;
+  --color-bad: #ff5c6a;
+  --color-coral-300: #ff9a3d;
+  --color-coral-400: #ff9a3d;
+  --color-coral-500: #ff9a3d;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme='system'] {
   --color-slate-50: #ffffff;
-  --color-slate-100: #f2f2f7;
-  --color-slate-200: #e5e5ea;
-  --color-slate-300: #d1d1d6;
-  --color-slate-400: #98989f;
-  --color-slate-500: #8d8d93;
-  --color-slate-600: #636366;
-  --color-slate-700: #48484a;
-  --color-slate-800: #3a3a3c;
-  --color-slate-900: #2c2c2e;
-  --color-slate-950: #1c1c1e;
-  --color-steel-300: #d1d1d6;
-  --color-steel-400: #98989f;
-  --color-ink-950: #000000;
-  --color-ink-900: #1c1c1e;
-  --color-ink-850: #2c2c2e;
-  --color-panel: #1c1c1e;
-  --color-edge: #38383a;
-  --color-card: #1c1c1e;
-  --color-well: #2c2c2e;
-  --color-fill: rgba(118, 118, 128, 0.24);
-  --color-fill-strong: rgba(118, 118, 128, 0.36);
-  --color-sep: rgba(84, 84, 88, 0.6);
-  --color-seg: #636366;
-  --color-bar: rgba(22, 22, 24, 0.88);
+  --color-slate-100: #f3f0ff;
+  --color-slate-200: #e3def5;
+  --color-slate-300: #cdc7e3;
+  --color-slate-400: #a39dbf;
+  --color-slate-500: #8a84a8;
+  --color-slate-600: #625c80;
+  --color-slate-700: #4a4466;
+  --color-slate-800: #3a3456;
+  --color-slate-900: #2c2746;
+  --color-slate-950: #1e1a33;
+  --color-steel-300: #cdc7e3;
+  --color-steel-400: #a39dbf;
+  --color-ink-950: #120f1f;
+  --color-ink-900: #1e1a33;
+  --color-ink-850: #28233f;
+  --color-panel: #1e1a33;
+  --color-edge: #312b4e;
+  --color-card: #1e1a33;
+  --color-well: #28233f;
+  --color-fill: rgba(170, 155, 230, 0.12);
+  --color-fill-strong: rgba(170, 155, 230, 0.22);
+  --color-sep: #2b2645;
+  --color-seg: #3a3456;
+  --color-bar: rgba(30, 26, 51, 0.92);
   --tint: var(--tint-d);
-  --color-azure-400: #64d2ff;
-  --color-emerald-200: #30d158;
-  --color-emerald-300: #30d158;
-  --color-emerald-400: #30d158;
-  --color-emerald-500: #30d158;
-  --color-emerald-600: #248a3d;
-  --color-emerald-950: #0b2a14;
-  --color-red-200: #ff6961;
-  --color-red-300: #ff6961;
-  --color-red-400: #ff6961;
-  --color-red-950: #3a0e0e;
-  --color-rose-200: #ff6961;
-  --color-rose-300: #ff6961;
-  --color-rose-400: #ff375f;
-  --color-amber-300: #ffb340;
-  --color-orange-300: #ffb340;
-  --color-orange-400: #ffb340;
-  --color-orange-500: #ff9f0a;
-  --color-violet-400: #bf5af2;
-  --color-ok: #30d158;
-  --color-bad: #ff453a;
-  --color-coral-300: #ff9f0a;
-  --color-coral-400: #ff9f0a;
-  --color-coral-500: #ff9f0a;
+  --color-azure-400: #5cc8ff;
+  --color-emerald-200: #3ee07f;
+  --color-emerald-300: #3ee07f;
+  --color-emerald-400: #3ee07f;
+  --color-emerald-500: #2fd16f;
+  --color-emerald-600: #1fa556;
+  --color-emerald-950: #0f2e1d;
+  --color-red-200: #ff7a85;
+  --color-red-300: #ff7a85;
+  --color-red-400: #ff7a85;
+  --color-red-950: #3a1220;
+  --color-rose-200: #ff7a85;
+  --color-rose-300: #ff7a85;
+  --color-rose-400: #ff6b9d;
+  --color-amber-300: #ffb35c;
+  --color-orange-300: #ffb35c;
+  --color-orange-400: #ffb35c;
+  --color-orange-500: #ff9a3d;
+  --color-violet-400: #b48cff;
+  --color-ok: #2fd16f;
+  --color-bad: #ff5c6a;
+  --color-coral-300: #ff9a3d;
+  --color-coral-400: #ff9a3d;
+  --color-coral-500: #ff9a3d;
   }
 }
 
 :root {
   color-scheme: light;
   /* Each tab has its own tint (section colour); --tint follows the theme. */
-  --tint-l: #007aff;
-  --tint-d: #0a84ff;
+  --tint-l: #4a5cff;
+  --tint-d: #6b7bff;
   --tint: var(--tint-l);
   --tint-press: color-mix(in srgb, var(--tint) 82%, #000);
+  /* the darker lip under chunky buttons */
+  --tint-shade: color-mix(in srgb, var(--tint) 72%, #1b1533);
+  --tint-soft: color-mix(in srgb, var(--tint) 14%, transparent);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -198,20 +203,20 @@
 }
 
 :root[data-section='library'] {
-  --tint-l: #e8650a;
-  --tint-d: #f5870a;
+  --tint-l: #f2650c;
+  --tint-d: #ff7a2e;
 }
 :root[data-section='arcade'] {
-  --tint-l: #9f45d6;
-  --tint-d: #bf5af2;
+  --tint-l: #8b45f0;
+  --tint-d: #9d63ff;
 }
 :root[data-section='stats'] {
-  --tint-l: #e0244e;
-  --tint-d: #ff375f;
+  --tint-l: #ec2d6a;
+  --tint-d: #ff4f86;
 }
 :root[data-section='gear'] {
-  --tint-l: #0b8aa3;
-  --tint-d: #32adc8;
+  --tint-l: #0a9a8c;
+  --tint-d: #10ad9d;
 }
 
 html,
@@ -224,9 +229,9 @@ body {
 
 body {
   font-family: var(--font-sans);
+  font-weight: 500;
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
-  letter-spacing: -0.005em;
 }
 
 .font-mono,
@@ -237,7 +242,12 @@ body {
 
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 #root {
@@ -262,9 +272,30 @@ body {
 }
 
 @layer components {
+/* Chunky card: solid edge plus a 3px 'lip' underneath, like a tile you could press. */
 .card {
   background: var(--color-card);
-  border-radius: 1.125rem;
+  border-radius: 1.375rem;
+  border: 2px solid var(--color-edge);
+  box-shadow: 0 3px 0 var(--color-edge);
+}
+.card-flat {
+  background: var(--color-card);
+  border-radius: 1.375rem;
+  border: 2px solid var(--color-edge);
+}
+/* pressable 3D surfaces */
+.press {
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s;
+}
+.press:active {
+  transform: translateY(3px);
+}
+.lip {
+  box-shadow: 0 4px 0 var(--lip, var(--tint-shade));
+}
+.lip:active {
+  box-shadow: 0 1px 0 var(--lip, var(--tint-shade));
 }
 
 .brass-text {
@@ -274,7 +305,7 @@ body {
 input[type='range'].slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
+  height: 8px;
   border-radius: 999px;
   background: var(--color-fill-strong);
   outline: none;
@@ -285,8 +316,8 @@ input[type='range'].slider::-webkit-slider-thumb {
   height: 28px;
   border-radius: 999px;
   background: #fff;
-  border: 0;
-  box-shadow: 0 0.5px 4px rgba(0, 0, 0, 0.12), 0 6px 13px rgba(0, 0, 0, 0.12), 0 0.5px 1px rgba(0, 0, 0, 0.1);
+  border: 3px solid var(--color-brass-500);
+  box-shadow: 0 3px 0 var(--tint-shade);
   cursor: pointer;
 }
 input[type='range'].slider::-moz-range-thumb {
@@ -294,26 +325,27 @@ input[type='range'].slider::-moz-range-thumb {
   height: 28px;
   border-radius: 999px;
   background: #fff;
-  border: 0;
-  box-shadow: 0 0.5px 4px rgba(0, 0, 0, 0.12), 0 6px 13px rgba(0, 0, 0, 0.12);
+  border: 3px solid var(--color-brass-500);
+  box-shadow: 0 3px 0 var(--tint-shade);
   cursor: pointer;
 }
 
 /* 16px minimum keeps iOS Safari from zooming into focused inputs */
 .field {
   width: 100%;
-  background: var(--color-fill);
-  border: 0;
-  border-radius: 0.65rem;
-  padding: 0.6rem 0.8rem;
+  background: var(--color-card);
+  border: 2px solid var(--color-edge);
+  border-radius: 0.95rem;
+  padding: 0.65rem 0.85rem;
   color: var(--color-slate-50);
   font-size: 16px;
-  font-weight: 400;
+  font-weight: 600;
   outline: none;
   transition: box-shadow 0.15s;
 }
 .field:focus {
-  box-shadow: 0 0 0 2px var(--color-brass-500);
+  border-color: var(--color-brass-500);
+  box-shadow: 0 0 0 3px var(--tint-soft);
 }
 .field::placeholder {
   color: var(--color-slate-500);

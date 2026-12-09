@@ -12,7 +12,7 @@ export interface RecordCard {
   title?: string;
 }
 
-const FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter Variable', Inter, system-ui, sans-serif";
+const FONT = "'Fredoka Variable', 'Nunito Variable', system-ui, sans-serif";
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -33,6 +33,7 @@ export async function renderRecordCard(c: RecordCard): Promise<Blob> {
   cv.height = H;
   const ctx = cv.getContext('2d')!;
   try {
+    await document.fonts?.load("700 64px 'Fredoka Variable'");
     await document.fonts?.ready;
   } catch {
     /* fonts API missing */

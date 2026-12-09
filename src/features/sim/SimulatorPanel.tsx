@@ -132,7 +132,7 @@ export function SimulatorPanel() {
         <button className="flex w-full items-center justify-between text-left" onClick={() => setShowConfig((v) => !v)}>
           <span>
             <span className="block text-[16px] font-semibold text-slate-50">Upravit zámek</span>
-            <span className="block text-[13px] text-slate-400">
+            <span className="block text-[13px] font-semibold text-slate-400">
               {custom ? (custom.label ?? 'Vlastní zámek') : `${pins} stavítek · ${spools}× spool · ${serrated}× serrated`}
             </span>
           </span>
@@ -204,7 +204,7 @@ export function SimulatorPanel() {
         </span>
         <span className="flex-1">
           <span className="block text-[15px] font-semibold text-slate-50">Nejde to?</span>
-          <span className="block text-[13px] text-slate-400">Vypadá nastavené a neotočí se, stavítka padají…</span>
+          <span className="block text-[13px] font-semibold text-slate-400">Vypadá nastavené a neotočí se, stavítka padají…</span>
         </span>
         <Icon name="chevronRight" size={16} strokeWidth={2.6} className="text-slate-600" />
       </button>
