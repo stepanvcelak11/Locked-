@@ -7,6 +7,7 @@ import { IOS } from '../../lib/colors';
 import { Icon } from '../../components/Icon';
 import { ToolArt } from '../../components/svg/ToolArt';
 import { HistorySheet } from '../timer/SolveEditor';
+import { shareRecord } from '../../lib/shareCard';
 import { effectiveTime, median, rollingAverages, summarize } from '../../lib/stats';
 import { formatDate, formatDuration, formatTime, plural } from '../../lib/format';
 import { TECHNIQUES, beltOf } from '../../data/labels';
@@ -340,6 +341,23 @@ export function StatsPage() {
         <ListRow icon="timer" color={IOS.indigo} title="Čas u stopek" sub={`${practice.days.size} ${plural(practice.days.size, 'tréninkový den', 'tréninkové dny', 'tréninkových dní')}`} value={formatDuration(all.totalTime)} />
         <ListRow icon="flame" color={IOS.red} title="Nejdelší série" value={`${practice.longest} ${plural(practice.longest, 'den', 'dny', 'dní')}`} last />
       </ListGroup>
+      {pbSolve && (
+        <button
+          type="button"
+          className="mt-2 flex w-full items-center justify-center gap-1.5 py-2 text-[15px] text-brass-500 active:opacity-50"
+          onClick={() =>
+            shareRecord({
+              time: effectiveTime(pbSolve),
+              lock: lockName(pbSolve.lockId),
+              belt: data.locks.find((l) => l.id === pbSolve.lockId)?.belt,
+              technique: pbSolve.technique,
+              date: pbSolve.date,
+            }).catch(() => {})
+          }
+        >
+          <Icon name="upload" size={17} /> Sdílet rekord jako obrázek
+        </button>
+      )}
 
       {/* Progress */}
       <SectionTitle sub="Každá tečka je jeden pokus, čára ukazuje průměr z posledních pěti">Tvůj pokrok</SectionTitle>

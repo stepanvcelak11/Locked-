@@ -9,18 +9,19 @@ import { COMPAT, EXTRA_TOOLS, LOCK_KINDS, fitOf, type Fit } from '../../data/com
 import { ToolArt, ToolMotionDemo } from '../../components/svg/ToolArt';
 import { Cutaway, GlossaryArt, PinProfile, P } from '../../components/svg/Diagrams';
 import { BindingOrderDemo, ShearLineDemo } from './PhysicsDemos';
-import { DropScene, EXPLAINERS, GapsScene, LockThumb, LoopFigure, OversetScene, PICK, SceneCard, TensionScene, WRENCH } from '../../components/svg/LockExplainers';
+import { DropScene, EXPLAINERS, GapsScene, LockThumb, LoopFigure, OversetScene, PICK, PinPicking, PinRaking, SceneCard, TensionScene, WRENCH } from '../../components/svg/LockExplainers';
 import { PROBLEMS, type Problem, type ProblemAnim } from '../../data/troubleshoot';
 import { IOS } from '../../lib/colors';
 import { GUIDES, type Guide } from '../../data/guides';
 import type { Mechanism, PinType, ToolProfile } from '../../types';
 
-type Section = 'physics' | 'types' | 'security' | 'tools' | 'compat' | 'belts' | 'ethics' | 'glossary';
+type Section = 'hookrake' | 'physics' | 'types' | 'security' | 'tools' | 'compat' | 'belts' | 'ethics' | 'glossary';
 
 const SECTIONS: { id: Section; title: string; desc: string; icon: IconName; color: string }[] = [
   { id: 'physics', title: 'Jak funguje zámek', desc: 'Střižná rovina a proč stavítka tuhnou', icon: 'target', color: IOS.orange },
   { id: 'tools', title: 'Nástroje', desc: 'Planžety, hrábě, napínáky s animací', icon: 'pick', color: IOS.green },
   { id: 'compat', title: 'Co na co?', desc: 'Který nástroj na jaký zámek', icon: 'grid', color: IOS.teal },
+  { id: 'hookrake', title: 'Hák, nebo hrábě?', desc: 'Rychlost proti kontrole – kdy co použít', icon: 'sliders', color: IOS.purple },
   { id: 'types', title: 'Typy zámků', desc: 'Stavítkové, lamelové, diskové…', icon: 'lock', color: IOS.blue },
   { id: 'security', title: 'Bezpečnostní stavítka', desc: 'Spool, serrated, mushroom, T-pin', icon: 'pin', color: IOS.red },
   { id: 'belts', title: 'Pásy obtížnosti', desc: 'Žebříček zámků od bílé po černou', icon: 'trophy', color: '#d4a017' },
@@ -186,6 +187,7 @@ export function EncyclopediaPage() {
         <IconTile icon={cur.icon} color={cur.color} size={40} />
         <h1 className="font-display text-[30px] font-bold leading-tight text-slate-50">{cur.title}</h1>
       </div>
+      {cur.id === 'hookrake' && <HookVsRake />}
       {cur.id === 'physics' && <Physics />}
       {cur.id === 'types' && <LockTypes />}
       {cur.id === 'security' && <SecurityPins />}
@@ -195,6 +197,88 @@ export function EncyclopediaPage() {
       {cur.id === 'ethics' && <Ethics />}
       {cur.id === 'glossary' && <Glossary />}
     </motion.div>
+  );
+}
+
+/* ───────────────────────── Hák, nebo hrábě? ───────────────────────── */
+
+const HR_ROWS: { k: string; hook: string; rake: string; win: 'hook' | 'rake' | 'tie' }[] = [
+  { k: 'Rychlost', hook: 'pomalejší, stavítko po stavítku', rake: 'levný zámek za pár vteřin', win: 'rake' },
+  { k: 'Na začátek', hook: 'chce cit a trpělivost', rake: 'stačí lehké napětí a pohyb', win: 'rake' },
+  { k: 'Lamelové zámky', hook: 'jde, ale zdlouhavě', rake: 'ideální – velké vůle', win: 'rake' },
+  { k: 'Bezpečnostní stavítka', hook: 'zvládne spool i serrated', rake: 'skončí ve falešném otevření', win: 'hook' },
+  { k: 'Přesné (dražší) zámky', hook: 'funguje', rake: 'skoro nikdy', win: 'hook' },
+  { k: 'Víš, co se děje', hook: 'cítíš každé stavítko', rake: 'nevíš, co se nastavilo', win: 'hook' },
+  { k: 'Zopakuješ to', hook: 'ano – znáš pořadí stavítek', rake: 'spíš náhoda', win: 'hook' },
+  { k: 'Riziko přemačknutí', hook: 'malé, když jdeš pomalu', rake: 'velké – zvedá všechno najednou', win: 'hook' },
+];
+
+function HookVsRake() {
+  return (
+    <div>
+      <Prose>
+        <p>
+          <b className="text-slate-50">Hák</b> (single pin picking) nastavuje stavítka cíleně jedno po druhém. <b className="text-slate-50">Hrábě</b> (snake, Bogota,
+          city rake…) rychle rozhoupou všechna stavítka najednou a spoléhají na to, že se při lehkém napětí trefí. Jedno je rychlé, druhé dává kontrolu.
+        </p>
+      </Prose>
+
+      <GroupLabel>Hák: stavítko po stavítku</GroupLabel>
+      <div className="card overflow-hidden">
+        <LoopFigure render={(t) => <PinPicking t={t} />} ms={9000} still={0.5} />
+      </div>
+      <GroupLabel>Hrábě: všechno najednou</GroupLabel>
+      <div className="card overflow-hidden">
+        <LoopFigure render={(t) => <PinRaking t={t} />} ms={8000} still={0.4} />
+      </div>
+
+      <GroupLabel>Srovnání</GroupLabel>
+      <div className="card overflow-hidden">
+        <div className="grid grid-cols-[1fr_1fr] border-b border-sep bg-well text-center text-[13px] font-semibold">
+          <div className="py-2" style={{ color: PICK }}>
+            Hák
+          </div>
+          <div className="py-2" style={{ color: IOS.purple }}>
+            Hrábě
+          </div>
+        </div>
+        {HR_ROWS.map((r) => (
+          <div key={r.k} className="border-b border-sep last:border-0">
+            <div className="px-4 pt-2.5 text-[13px] font-semibold text-slate-50">{r.k}</div>
+            <div className="grid grid-cols-2 gap-3 px-4 pb-2.5 pt-1 text-[14px] leading-snug">
+              <div className={`flex gap-1.5 ${r.win === 'hook' ? 'text-slate-50' : 'text-slate-400'}`}>
+                {r.win === 'hook' && <Icon name="check" size={15} strokeWidth={2.8} className="mt-0.5 shrink-0 text-emerald-300" />}
+                {r.hook}
+              </div>
+              <div className={`flex gap-1.5 ${r.win === 'rake' ? 'text-slate-50' : 'text-slate-400'}`}>
+                {r.win === 'rake' && <Icon name="check" size={15} strokeWidth={2.8} className="mt-0.5 shrink-0 text-emerald-300" />}
+                {r.rake}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <GroupLabel>Jak to dělají zkušení</GroupLabel>
+      <div className="card divide-y divide-sep">
+        {[
+          'Na neznámý levný zámek zkusí pár vteřin hrábě s velmi lehkým napětím.',
+          'Když se bubínek jen pootočí nebo se nic neděje, nepovolí úplně a přepnou na hák.',
+          'Hákem dorovnají zbylá stavítka jedno po druhém.',
+          'Na zámky se spooly a na dražší zámky jdou rovnou hákem.',
+        ].map((t, i) => (
+          <div key={i} className="flex gap-3 px-4 py-3 text-[15px] leading-relaxed text-slate-300">
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brass-500 text-[13px] font-bold text-white">{i + 1}</span>
+            {t}
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 flex gap-2.5 rounded-2xl bg-brass-500/10 px-4 py-3 text-[15px] text-slate-200">
+        <Icon name="sparkles" size={18} className="mt-0.5 shrink-0 text-brass-500" />
+        <span>Na učení se vyplatí hlavně hák. Hrábě ti otevřou levné zámky, hák tě naučí otevírat zámky obecně – a bez něj se přes první spool nedostaneš.</span>
+      </div>
+    </div>
   );
 }
 

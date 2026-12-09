@@ -12,6 +12,7 @@ import { TECHNIQUES } from '../../data/labels';
 import type { Penalty, SolveRecord, Technique } from '../../types';
 import { useAudioTrigger } from './useAudioTrigger';
 import { HistorySheet, SolveSheet } from './SolveEditor';
+import { shareRecord } from '../../lib/shareCard';
 import { useWakeLock } from './useWakeLock';
 
 type Phase = 'idle' | 'inspect' | 'holding' | 'ready' | 'running' | 'stopped';
@@ -300,6 +301,21 @@ export function TimerPage() {
         </div>
         <div className="absolute bottom-3 hidden text-[12px] text-slate-500 sm:block">Na počítači: mezerník</div>
       </div>
+
+      {/* A new personal record gets a share button */}
+      {last && (phase === 'stopped' || phase === 'idle') && scoped.length > 1 && Number.isFinite(effectiveTime(last)) && effectiveTime(last) === stats.best && (
+        <motion.button
+          type="button"
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          onClick={() =>
+            shareRecord({ time: effectiveTime(last), lock: lock ? `${lock.brand} ${lock.name}` : 'bez zámku', belt: lock?.belt, technique: last.technique, date: last.date, title: 'Nový rekord!' }).catch(() => {})
+          }
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#ff9500] to-[#ff5e3a] py-3 text-[16px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(255,120,0,0.6)]"
+        >
+          <Icon name="trophy" size={18} /> Nový rekord! Sdílet
+        </motion.button>
+      )}
 
       {/* Last solve actions */}
       <AnimatePresence>

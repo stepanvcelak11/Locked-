@@ -40,6 +40,8 @@ export interface LockItem {
   bindingOrder: number[];
   notes: string;
   favorite?: boolean;
+  /** small JPEG data URL of the user's own lock */
+  photo?: string;
   createdAt: number;
 }
 
@@ -88,6 +90,8 @@ export interface ToolItem {
   notes: string;
   /** name of the kit this tool came with, e.g. a folding set */
   kit?: string;
+  /** small JPEG data URL of the user's own tool */
+  photo?: string;
   createdAt: number;
 }
 

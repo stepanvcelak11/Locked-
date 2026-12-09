@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../store/AppStore';
 import type { Belt, LockFormFactor, LockItem, Mechanism, ToolCategory, ToolItem, ToolProfile, ToolThickness, WrenchPosition } from '../../types';
-import { BELTS, FORM_FACTORS, MECHANISMS, PIN_TYPES, THICKNESSES, TOOL_CATEGORIES, TOOL_PROFILES, thicknessLabel } from '../../data/labels';
+import { BELTS, beltRank, FORM_FACTORS, MECHANISMS, PIN_TYPES, THICKNESSES, TOOL_CATEGORIES, TOOL_PROFILES, thicknessLabel } from '../../data/labels';
 import { BeltBadge, Button, Card, Chip, Empty, Field, GroupLabel, ListGroup, PageHeader, Segmented, Sheet, Switch } from '../../components/ui';
 import { Icon } from '../../components/Icon';
+import { PhotoField } from '../../components/PhotoField';
+import { shareRecord } from '../../lib/shareCard';
+import { LOCK_CATALOG, catalogKey, type CatalogLock } from '../../data/lockCatalog';
 import { BindingTracker } from './BindingTracker';
 import { KitFan, ToolArt } from '../../components/svg/ToolArt';
 import { KITS, SAMPLE_TOOL_IDS, type Kit } from '../../data/kits';
@@ -66,6 +69,7 @@ function LockVault() {
 
   return (
     <div>
+      <NextLockCard onAdd={(c) => setEdit({ ...emptyLock(), brand: c.brand, name: c.name, belt: c.belt, pins: c.pins, mechanism: c.mechanism, formFactor: c.formFactor, keyway: c.keyway ?? '', notes: c.security })} />
       {data.locks.length === 0 ? (
         <Empty icon="lock" title="Sbírka je prázdná">
           Přidej svůj první zámek – můžeš u něj sledovat časy i pořadí stavítek.
@@ -90,7 +94,7 @@ function LockVault() {
                     onClick={() => setOpenId(l.id)}
                     className="relative flex w-full items-center gap-3 px-4 py-2.5 text-left transition active:bg-fill"
                   >
-                    <LockTile belt={l.belt} />
+                    <LockTile belt={l.belt} photo={l.photo} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-[16px] text-slate-50">
                         <span className="truncate">
@@ -132,8 +136,16 @@ function LockVault() {
   );
 }
 
-function LockTile({ belt }: { belt: Belt }) {
+function LockTile({ belt, photo, size = 36 }: { belt: Belt; photo?: string; size?: number }) {
   const b = BELTS.find((x) => x.id === belt) ?? BELTS[0];
+  if (photo) {
+    return (
+      <span className="relative shrink-0" style={{ width: size, height: size }}>
+        <img src={photo} alt="" className="h-full w-full rounded-[10px] object-cover" />
+        <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--color-card)]" style={{ background: b.color }} />
+      </span>
+    );
+  }
   return (
     <span
       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
@@ -151,8 +163,9 @@ function LockDetail({ lock: l, onClose, onEdit }: { lock: LockItem | null; onClo
     <Sheet open={!!l} onClose={onClose} title={l ? `${l.brand} ${l.name}` : ''}>
       {l && st && (
         <div>
+          {l.photo && <img src={l.photo} alt="" className="mb-3 max-h-56 w-full rounded-2xl object-cover" />}
           <div className="flex items-center gap-3">
-            <LockTile belt={l.belt} />
+            <LockTile belt={l.belt} photo={l.photo} />
             <div className="min-w-0 flex-1 text-[13px] text-slate-400">
               {MECHANISMS[l.mechanism]} · {FORM_FACTORS[l.formFactor]}
               {l.keyway ? ` · ${l.keyway}` : ''}
@@ -226,6 +239,17 @@ function LockDetail({ lock: l, onClose, onEdit }: { lock: LockItem | null; onClo
                 Upravit
               </Button>
             </div>
+            {Number.isFinite(st.best) && st.best !== null && (
+              <Button
+                icon="upload"
+                onClick={() => {
+                  const pb = data.solves.filter((s) => s.lockId === l.id && effectiveTime(s) === st.best)[0];
+                  shareRecord({ time: st.best as number, lock: `${l.brand} ${l.name}`, belt: l.belt, technique: pb?.technique, date: pb?.date ?? Date.now() }).catch(() => {});
+                }}
+              >
+                Sdílet rekord
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -237,6 +261,7 @@ function LockForm({ value, onClose }: { value: (Omit<LockItem, 'id' | 'createdAt
   const { upsertLock, deleteLock, toast } = useStore();
   const [f, setF] = useState(value);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
   useEffect(() => {
     setF(value);
     setConfirmDel(false);
@@ -245,6 +270,7 @@ function LockForm({ value, onClose }: { value: (Omit<LockItem, 'id' | 'createdAt
   const set = <K extends keyof LockItem>(k: K, v: LockItem[K]) => setF((x) => (x ? { ...x, [k]: v } : x));
   const valid = f.name.trim().length > 0;
   return (
+    <>
     <Sheet
       open={!!value}
       onClose={onClose}
@@ -287,6 +313,16 @@ function LockForm({ value, onClose }: { value: (Omit<LockItem, 'id' | 'createdAt
         </div>
       }
     >
+      {!f.id && (
+        <button type="button" onClick={() => setCatOpen(true)} className="mb-4 flex w-full items-center gap-3 rounded-2xl bg-brass-500/10 px-4 py-3 text-left">
+          <Icon name="search" size={20} className="text-brass-500" />
+          <span className="flex-1">
+            <span className="block text-[16px] font-semibold text-slate-50">Vybrat z katalogu</span>
+            <span className="block text-[13px] text-slate-400">Master Lock, ABUS, Brinks… doplní pás, stavítka i co je uvnitř</span>
+          </span>
+          <Icon name="chevronRight" size={16} strokeWidth={2.6} className="text-slate-600" />
+        </button>
+      )}
       <div className="grid grid-cols-2 gap-x-3">
         <Field label="Značka">
           <input className="field" value={f.brand} onChange={(e) => set('brand', e.target.value)} placeholder="Master Lock" list="lock-brands" />
@@ -354,6 +390,7 @@ function LockForm({ value, onClose }: { value: (Omit<LockItem, 'id' | 'createdAt
       <div className="mb-3">
         <BindingTracker pins={Math.min(f.pins, 12)} config={f.pinConfig} order={f.bindingOrder} onChange={(c, o) => setF((x) => (x ? { ...x, pinConfig: c, bindingOrder: o } : x))} />
       </div>
+      <PhotoField value={f.photo} onChange={(v) => set('photo', v)} label="Fotka zámku" />
       <Field label="Poznámky">
         <textarea className="field min-h-[80px]" value={f.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Spool na 3, lehké napětí, otevírat po směru…" />
       </Field>
@@ -361,6 +398,19 @@ function LockForm({ value, onClose }: { value: (Omit<LockItem, 'id' | 'createdAt
         <Icon name="star" size={16} className={f.favorite ? 'fill-brass-400 text-brass-400' : 'text-slate-500'} /> Oblíbený zámek
       </button>
     </Sheet>
+      <CatalogSheet
+        open={catOpen}
+        onClose={() => setCatOpen(false)}
+        onPick={(c) => {
+          setF((x) =>
+            x
+              ? { ...x, brand: c.brand, name: c.name, belt: c.belt, pins: c.pins, mechanism: c.mechanism, formFactor: c.formFactor, keyway: c.keyway ?? x.keyway, notes: x.notes || c.security }
+              : x,
+          );
+          setCatOpen(false);
+        }}
+      />
+    </>
   );
 }
 
@@ -410,8 +460,9 @@ function Arsenal() {
                 const u = usage.get(t.id);
                 return (
                   <Card key={t.id} onClick={() => setEdit(t)} className="p-3">
-                    <div className="rounded-lg bg-well px-2 py-1">
-                      <ToolArt profile={t.profile} className="h-14 w-full" />
+                    <div className="flex items-center gap-2 rounded-lg bg-well px-2 py-1">
+                      <ToolArt profile={t.profile} className="h-14 min-w-0 flex-1" />
+                      {t.photo && <img src={t.photo} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />}
                     </div>
                     <div className="mt-2 flex items-start justify-between gap-2">
                       <div>
@@ -563,6 +614,7 @@ function ToolForm({ value, onClose }: { value: (Omit<ToolItem, 'id' | 'createdAt
           />
         </Field>
       )}
+      <PhotoField value={f.photo} onChange={(v) => set('photo', v)} label="Fotka nástroje" />
       <Field label="Poznámky">
         <textarea className="field min-h-[70px]" value={f.notes} onChange={(e) => set('notes', e.target.value)} />
       </Field>
@@ -602,9 +654,13 @@ function KitCard({
           const u = usage.get(t.id);
           return (
             <button key={t.id} type="button" onClick={() => onEdit(t)} className="relative flex w-full items-center gap-3 px-4 py-2 text-left transition active:bg-fill">
-              <span className="flex h-9 w-14 shrink-0 items-center justify-center rounded-lg bg-well px-1">
-                <ToolArt profile={t.profile} variant="tip" className="h-full w-full" />
-              </span>
+              {t.photo ? (
+                <img src={t.photo} alt="" className="h-9 w-14 shrink-0 rounded-lg object-cover" />
+              ) : (
+                <span className="flex h-9 w-14 shrink-0 items-center justify-center rounded-lg bg-well px-1">
+                  <ToolArt profile={t.profile} variant="tip" className="h-full w-full" />
+                </span>
+              )}
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] text-slate-50">{t.name}</span>
                 <span className="block text-[12px] text-slate-400">{t.name === TOOL_PROFILES[t.profile].label ? thicknessLabel(t.thickness) : TOOL_PROFILES[t.profile].label}</span>
@@ -706,5 +762,110 @@ function KitSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         );
       })}
     </Sheet>
+  );
+}
+
+/* ─────────────────────────── Catalogue & next lock ─────────────────────────── */
+
+function CatalogSheet({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (c: CatalogLock) => void }) {
+  const [q, setQ] = useState('');
+  const list = LOCK_CATALOG.filter((c) => `${c.brand} ${c.name}`.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <Sheet open={open} onClose={onClose} title="Katalog zámků" tall>
+      <input className="field" placeholder="Hledat (např. 140, ABUS)" value={q} onChange={(e) => setQ(e.target.value)} />
+      {BELTS.map((b) => {
+        const items = list.filter((c) => c.belt === b.id);
+        if (!items.length) return null;
+        return (
+          <div key={b.id}>
+            <GroupLabel>{b.label} pás</GroupLabel>
+            <ListGroup>
+              {items.map((c, i) => (
+                <button key={c.id} type="button" onClick={() => onPick(c)} className="relative flex w-full items-start gap-3 px-4 py-2.5 text-left transition active:bg-fill">
+                  <LockTile belt={c.belt} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] text-slate-50">
+                      {c.brand} {c.name}
+                    </span>
+                    <span className="block text-[13px] leading-snug text-slate-400">
+                      {c.pins} stavítek · {c.security}
+                    </span>
+                  </span>
+                  {i < items.length - 1 && <span className="absolute bottom-0 left-[64px] right-0 h-px bg-sep" />}
+                </button>
+              ))}
+            </ListGroup>
+          </div>
+        );
+      })}
+      <p className="mt-4 px-1 text-[12px] leading-relaxed text-slate-500">
+        Pásy podle komunity LockPickers United. Výrobci občas mění stavítka mezi verzemi, takže skutečný obsah tvého kusu se může lišit. Nenašel jsi svůj zámek? Zavři katalog a vyplň ho ručně.
+      </p>
+    </Sheet>
+  );
+}
+
+/** "Where next": recommends the next belt's locks from what the user can already open. */
+function NextLockCard({ onAdd }: { onAdd: (c: CatalogLock) => void }) {
+  const { data } = useStore();
+  const rec = useMemo(() => {
+    const opens = (id: string) => data.solves.filter((s) => s.lockId === id && s.penalty !== 'DNF').length;
+    const mastered = data.locks.filter((l) => opens(l.id) >= 3);
+    const level = Math.max(-1, ...mastered.map((l) => beltRank(l.belt)));
+    const ownedKeys = data.locks.map((l) => catalogKey(l.brand, l.name));
+    // "American Lock 1100 Series" counts as the catalogue's "American Lock 1100"
+    const owned = { has: (k: string) => ownedKeys.some((o) => o.includes(k) || k.includes(o)) };
+    let target = level + 1;
+    let picks: CatalogLock[] = [];
+    while (target < BELTS.length && !picks.length) {
+      picks = LOCK_CATALOG.filter((c) => beltRank(c.belt) === target && !owned.has(catalogKey(c.brand, c.name)));
+      target++;
+    }
+    // nothing higher in the catalogue: suggest other locks on the same belt
+    let sameLevel = false;
+    if (!picks.length && level >= 0) {
+      picks = LOCK_CATALOG.filter((c) => beltRank(c.belt) === level && !owned.has(catalogKey(c.brand, c.name)));
+      sameLevel = picks.length > 0;
+    }
+    const best = mastered.sort((a, b) => beltRank(b.belt) - beltRank(a.belt))[0];
+    // closest lock to being mastered, to encourage finishing it
+    const almost = data.locks
+      .filter((l) => opens(l.id) > 0 && opens(l.id) < 3)
+      .sort((a, b) => opens(b.id) - opens(a.id))[0];
+    return { level, best, picks: picks.slice(0, 3), sameLevel, almost, almostLeft: almost ? 3 - opens(almost.id) : 0 };
+  }, [data.locks, data.solves]);
+
+  if (!rec.picks.length && !rec.almost) return null;
+  const levelBelt = rec.level >= 0 ? BELTS[rec.level] : null;
+  return (
+    <div className="card mb-2 overflow-hidden">
+      <div className="px-4 pb-2 pt-3.5" style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--tint) 14%, transparent), transparent)' }}>
+        <div className="text-[17px] font-semibold text-slate-50">Kam dál?</div>
+        <p className="text-[13px] leading-snug text-slate-400">
+          {levelBelt && rec.best
+            ? `Zvládáš ${levelBelt.label.toLowerCase()} pás (${rec.best.brand} ${rec.best.name}). ${rec.sameLevel ? 'Na stejné úrovni můžeš zkusit:' : rec.picks.length ? 'Další krok:' : ''}`
+            : 'Zámek máš „zvládnutý“, když ho otevřeš aspoň 3×. Začni tady:'}
+        </p>
+        {rec.almost && (
+          <p className="mt-1 text-[13px] text-brass-500">
+            {rec.almost.brand} {rec.almost.name}: ještě {rec.almostLeft}× otevřít a máš ho.
+          </p>
+        )}
+      </div>
+      {rec.picks.map((c, i) => (
+        <button key={c.id} type="button" onClick={() => onAdd(c)} className="relative flex w-full items-start gap-3 px-4 py-2.5 text-left transition active:bg-fill">
+          <LockTile belt={c.belt} />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2 text-[16px] text-slate-50">
+              {c.brand} {c.name} <BeltBadge belt={c.belt} size="sm" />
+            </span>
+            <span className="block text-[13px] leading-snug text-slate-400">{c.teaches}</span>
+          </span>
+          <Icon name="plus" size={18} className="mt-1 shrink-0 text-brass-500" />
+          {i < rec.picks.length - 1 && <span className="absolute bottom-0 left-[64px] right-0 h-px bg-sep" />}
+        </button>
+      ))}
+      {rec.picks.length > 0 && <p className="px-4 pb-3 pt-1 text-[12px] text-slate-500">Až ho budeš mít, klepni na něj a přidej ho do sbírky.</p>}
+    </div>
   );
 }

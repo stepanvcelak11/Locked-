@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { AppStoreProvider, useStore } from './store/AppStore';
-import { BottomNav, EthicsGate, Toasts, TopBar } from './components/Shell';
+import { BottomNav, EthicsGate, SystemBanners, Toasts, TopBar } from './components/Shell';
 import { TimerPage } from './features/timer/TimerPage';
 
 const ArcadePage = lazy(() => import('./features/sim/ArcadePage').then((m) => ({ default: m.ArcadePage })));
@@ -68,6 +68,7 @@ export default function App() {
       <Screens />
       <BottomNav />
       <Toasts />
+      <SystemBanners />
       <EthicsGate />
     </AppStoreProvider>
   );

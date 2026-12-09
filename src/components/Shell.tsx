@@ -399,3 +399,49 @@ export function Toasts() {
     </div>
   );
 }
+
+/** Shown when a new deploy has been installed in the background, and when storage is full. */
+export function SystemBanners() {
+  const { toast } = useStore();
+  const [update, setUpdate] = useState(false);
+  useEffect(() => {
+    const onUpdate = () => setUpdate(true);
+    let lastFull = 0;
+    const onFull = () => {
+      if (Date.now() - lastFull < 15000) return;
+      lastFull = Date.now();
+      toast({ icon: 'info', title: 'Úložiště je plné', body: 'Poslední změna se neuložila. Odeber pár fotek nebo si udělej zálohu.', tone: 'bad' });
+    };
+    window.addEventListener('locked:update', onUpdate);
+    window.addEventListener('locked:storage-full', onFull);
+    return () => {
+      window.removeEventListener('locked:update', onUpdate);
+      window.removeEventListener('locked:storage-full', onFull);
+    };
+  }, [toast]);
+  return (
+    <AnimatePresence>
+      {update && (
+        <motion.div
+          initial={{ y: 30, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 30, opacity: 0 }}
+          className="fixed inset-x-3 bottom-[calc(5.5rem+var(--safe-bottom))] z-[80] mx-auto flex max-w-md items-center gap-3 rounded-[20px] bg-bar px-4 py-3 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.35)] backdrop-blur-xl"
+          role="status"
+        >
+          <IconTile icon="sparkles" color={IOS.blue} size={34} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold text-slate-50">Je tu nová verze</span>
+            <span className="block text-[13px] text-slate-400">Obnov aplikaci a máš ji. Data zůstanou.</span>
+          </span>
+          <button type="button" onClick={() => location.reload()} className="rounded-full bg-[#007aff] px-3.5 py-1.5 text-[14px] font-semibold text-white">
+            Obnovit
+          </button>
+          <button type="button" onClick={() => setUpdate(false)} className="p-1 text-slate-500" aria-label="Později">
+            <Icon name="x" size={16} />
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

@@ -18,6 +18,8 @@ export function saveData(d: AppData) {
     localStorage.setItem(KEY, JSON.stringify(d));
   } catch (e) {
     console.warn('Unable to persist data', e);
+    // most likely the browser storage is full (photos) – let the UI tell the user
+    window.dispatchEvent(new Event('locked:storage-full'));
   }
 }
 

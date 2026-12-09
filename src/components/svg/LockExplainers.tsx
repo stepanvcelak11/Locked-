@@ -194,7 +194,7 @@ function PinInside({ t, dimple = false }: { t: number; dimple?: boolean }) {
 
 /** Single-pin picking with a hook (or a dimple flag pick). */
 const ORDER = [1, 3, 0, 2];
-function PinPicking({ t, flag = false }: { t: number; flag?: boolean }) {
+export function PinPicking({ t, flag = false }: { t: number; flag?: boolean }) {
   const stepLen = 0.17;
   const st = (k: number) => 0.06 + k * stepLen;
   let px = -4;
@@ -1224,5 +1224,40 @@ export function LoopFigure({ render, ms, still }: { render: (t: number) => React
       </div>
       {paused && <span className="absolute right-3 top-3 rounded-full bg-card px-2 py-0.5 text-[12px] font-semibold text-slate-300">pozastaveno</span>}
     </div>
+  );
+}
+
+/** Raking a pin-tumbler lock: pins bounce at random, some stay up, the last one often needs a hook. */
+export function PinRaking({ t }: { t: number }) {
+  const setAt = [0.32, 1, 0.18, 0.46]; // pin 2 never sets by raking
+  const raking = t < 0.6;
+  const rx = raking ? Math.sin(t * Math.PI * 22) * 26 : lerp(0, -80, sg(t, 0.6, 0.66));
+  const hookIn = sg(t, 0.68, 0.74) * (1 - sg(t, 0.9, 0.96));
+  const hookLift = TARGET[1] * sg(t, 0.75, 0.82);
+  const allSet = t >= 0.82 && t < 0.94;
+  const stacks: Stack[] = XS.map((x, i) => {
+    if (i === 1 && t >= 0.82 && t < 0.94) return { lift: 0, drv: SH, glow: P.green };
+    if (i === 1 && hookIn > 0) return { lift: hookLift, glow: P.shear };
+    if (t >= setAt[i] && t < 0.94) return { lift: 0, drv: SH, glow: P.green };
+    if (!raking) return { lift: 0 };
+    // bounce from the rake's humps passing under the pin
+    const u = x - 40 - rx;
+    const bump = Math.max(0, Math.sin(u / 7)) * 9;
+    return { lift: bump };
+  });
+  return (
+    <Svg label="Raking stavítkového zámku">
+      <PinSide stacks={stacks} shift={allSet ? 8 : t >= 0.46 && t < 0.94 ? 2.4 : 0} shear={allSet ? P.green : P.shear}>
+        {raking || t < 0.66 ? (
+          <path d={`M-40 104H${40 + rx}` + Array.from({ length: 6 }, (_, k) => `Q${44 + rx + k * 22} 92 ${51 + rx + k * 22} 100T${62 + rx + k * 22} 104`).join('')} fill="none" stroke={PICK} strokeWidth={3} strokeLinecap="round" />
+        ) : (
+          hookIn > 0 && <path d={`M-20 105H${XS[1] - 9}Q${XS[1] - 2} 105 ${XS[1] - 1.5} ${KW - hookLift + 5}L${XS[1]} ${KW - hookLift}`} fill="none" stroke={PICK} strokeWidth={3.4} strokeLinecap="round" opacity={hookIn} />
+        )}
+        <path d="M-6 116H26V104" fill="none" stroke={WRENCH} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />
+      </PinSide>
+      {raking && <Badge x={120} y={24} text="hrábě tam a zpět – stavítka poskakují" color={PICK} />}
+      {!raking && !allSet && t < 0.94 && <Badge x={120} y={24} text="jedno nezapadlo → dodělej ho hákem" color="#c46a00" />}
+      {allSet && <Badge x={120} y={24} text="otevřeno" color="#1f9d47" />}
+    </Svg>
   );
 }
