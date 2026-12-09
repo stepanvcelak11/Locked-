@@ -1,16 +1,17 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../store/AppStore';
-import { formatSolve, formatTime, formatDate, relativeDay } from '../../lib/format';
+import { formatSolve, formatTime, relativeDay } from '../../lib/format';
 import { effectiveTime, summarize } from '../../lib/stats';
 import { sound } from '../../lib/audio';
 import { vibrate } from '../../lib/haptics';
 import { BeltBadge, Button, Card, GroupLabel, IconTile, ListGroup, ListRow, PageHeader, SectionTitle, Segmented, SelectRow, Sheet, Switch } from '../../components/ui';
 import { IOS } from '../../lib/colors';
 import { Icon } from '../../components/Icon';
-import { TECHNIQUES, TOOL_PROFILES, thicknessLabel } from '../../data/labels';
+import { TECHNIQUES } from '../../data/labels';
 import type { Penalty, SolveRecord, Technique } from '../../types';
 import { useAudioTrigger } from './useAudioTrigger';
+import { HistorySheet, SolveSheet } from './SolveEditor';
 import { useWakeLock } from './useWakeLock';
 
 type Phase = 'idle' | 'inspect' | 'holding' | 'ready' | 'running' | 'stopped';
@@ -23,7 +24,7 @@ export function TimerPage() {
   const [inspectLeft, setInspectLeft] = useState(0);
   const [lastId, setLastId] = useState<string | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [detail, setDetail] = useState<SolveRecord | null>(null);
   const [noteFor, setNoteFor] = useState<SolveRecord | null>(null);
 
@@ -229,7 +230,7 @@ export function TimerPage() {
   })();
 
   const avg5 = stats.averages[0];
-  const shown = showAll ? recent : recent.slice(0, 5);
+  const shown = recent.slice(0, 5);
   const pick = data.tools.find((t) => t.id === cfg.pickId);
 
   return (
@@ -370,11 +371,9 @@ export function TimerPage() {
               </button>
             );
           })}
-          {recent.length > 5 && (
-            <button className="w-full px-4 py-3 text-center text-[15px] text-brass-500" onClick={() => setShowAll((v) => !v)}>
-              {showAll ? 'Zobrazit méně' : `Zobrazit všechny (${recent.length})`}
-            </button>
-          )}
+          <button className="w-full px-4 py-3 text-center text-[15px] text-brass-500" onClick={() => setHistoryOpen(true)}>
+            {recent.length > 5 ? `Všechny pokusy a úpravy (${scoped.length})` : 'Upravit pokusy'}
+          </button>
         </Card>
       )}
 
@@ -409,70 +408,9 @@ export function TimerPage() {
         )}
       </AnimatePresence>
 
-      <SolveSheet solve={detail} onClose={() => setDetail(null)} onNote={(s) => setNoteFor(s)} />
+      <SolveSheet id={detail?.id ?? null} onClose={() => setDetail(null)} />
+      <HistorySheet open={historyOpen} onClose={() => setHistoryOpen(false)} lockId={cfg.lockId} />
       <NoteSheet solve={noteFor} onClose={() => setNoteFor(null)} />
-    </div>
-  );
-}
-
-function SolveSheet({ solve, onClose, onNote }: { solve: SolveRecord | null; onClose: () => void; onNote: (s: SolveRecord) => void }) {
-  const { data, updateSolve, deleteSolve } = useStore();
-  const s = solve ? (data.solves.find((x) => x.id === solve.id) ?? null) : null;
-  const tool = (id: string | null) => data.tools.find((t) => t.id === id);
-  const l = s ? data.locks.find((x) => x.id === s.lockId) : null;
-  return (
-    <Sheet open={!!s} onClose={onClose} title="Detail pokusu">
-      {s && (
-        <div>
-          <div className="text-center">
-            <div className={`font-mono text-5xl font-bold ${s.penalty === 'DNF' ? 'text-red-400' : 'text-slate-50'}`}>{formatSolve(s.time, s.penalty)}</div>
-            {s.penalty !== 'none' && <div className="text-xs text-slate-500">surový čas {formatTime(s.time)}</div>}
-            <div className="mt-1 text-xs text-slate-400">{formatDate(s.date)}</div>
-          </div>
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            {(['none', '+2', 'DNF'] as Penalty[]).map((p) => (
-              <Button key={p} size="sm" variant={s.penalty === p ? (p === 'DNF' ? 'danger' : 'brass') : 'steel'} onClick={() => updateSolve(s.id, { penalty: p })}>
-                {p === 'none' ? 'OK' : p}
-              </Button>
-            ))}
-          </div>
-          <dl className="mt-4 space-y-2 rounded-2xl bg-well p-3 text-sm">
-            <Row k="Zámek" v={l ? `${l.brand} ${l.name}` : '—'} />
-            <Row k="Planžeta" v={tool(s.pickId) ? `${tool(s.pickId)!.name} (${TOOL_PROFILES[tool(s.pickId)!.profile].label}, ${thicknessLabel(tool(s.pickId)!.thickness)})` : '—'} />
-            <Row k="Napínák" v={tool(s.tensionId) ? `${tool(s.tensionId)!.position} ${tool(s.tensionId)!.name}` : '—'} />
-            <Row k="Technika" v={s.technique} />
-            <Row k="Zdroj" v={s.source === 'audio' ? 'Akustické zastavení' : s.source === 'gauntlet' ? '3-Lock Gauntlet' : 'Stopky'} />
-          </dl>
-          <div className="mt-3 rounded-2xl border border-sep p-3 text-sm">
-            <div className="mb-1 text-xs text-steel-400">Poznámka</div>
-            <div className="text-slate-300">{s.note || <span className="text-slate-500">Bez poznámky</span>}</div>
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <Button icon="note" onClick={() => onNote(s)}>
-              Upravit poznámku
-            </Button>
-            <Button
-              variant="danger"
-              icon="trash"
-              onClick={() => {
-                deleteSolve(s.id);
-                onClose();
-              }}
-            >
-              Smazat
-            </Button>
-          </div>
-        </div>
-      )}
-    </Sheet>
-  );
-}
-
-function Row({ k, v }: { k: string; v: string }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-slate-500">{k}</dt>
-      <dd className="text-right text-slate-200">{v}</dd>
     </div>
   );
 }

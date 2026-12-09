@@ -6,6 +6,7 @@ import { Button, Card, IconTile, ListGroup, ListRow, PageHeader, Rings, SectionT
 import { IOS } from '../../lib/colors';
 import { Icon } from '../../components/Icon';
 import { ToolArt } from '../../components/svg/ToolArt';
+import { HistorySheet } from '../timer/SolveEditor';
 import { effectiveTime, median, rollingAverages, summarize } from '../../lib/stats';
 import { formatDate, formatDuration, formatTime, plural } from '../../lib/format';
 import { TECHNIQUES, beltOf } from '../../data/labels';
@@ -75,6 +76,7 @@ export function StatsPage() {
   const [lockId, setLockId] = useState<string | null>(() => lockIds[0] ?? null);
   const [showTable, setShowTable] = useState(false);
   const [showAllCombos, setShowAllCombos] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const lockOf = (id: string | null) => data.locks.find((x) => x.id === id);
   const lockName = (id: string | null) => {
     const l = lockOf(id);
@@ -315,6 +317,19 @@ export function StatsPage() {
           </div>
         </div>
       </Card>
+
+      {/* Fix attempts saved with the wrong lock, method or time */}
+      <ListGroup className="mt-3">
+        <ListRow
+          icon="edit"
+          color={IOS.gray}
+          title={`Všechny pokusy (${solves.length})`}
+          sub="Oprav zámek, metodu, nástroje nebo čas"
+          onClick={() => setHistoryOpen(true)}
+          last
+        />
+      </ListGroup>
+      <HistorySheet open={historyOpen} onClose={() => setHistoryOpen(false)} />
 
       {/* Records */}
       <SectionTitle>Osobní rekordy</SectionTitle>
