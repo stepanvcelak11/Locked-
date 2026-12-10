@@ -69,7 +69,7 @@ function Badge({ x, y, text, color, anchor = 'middle', opacity = 1 }: { x: numbe
   return (
     <g opacity={opacity}>
       <rect x={left} y={y - 10} width={w} height={14} rx={7} fill={color} />
-      <text x={left + w / 2} y={y} fontSize={9} fontWeight={700} fill="#fff" textAnchor="middle" fontFamily="'Nunito Variable', system-ui, sans-serif">
+      <text x={left + w / 2} y={y} fontSize={9} fontWeight={700} fill="#fff" textAnchor="middle" fontFamily="'Inter Variable', system-ui, sans-serif">
         {text}
       </text>
     </g>
@@ -1072,9 +1072,9 @@ export function SceneCard({ n, scene }: { n: number; scene: ExplainerScene }) {
         </div>
       </div>
       <div className="flex gap-3 p-4">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brass-500 text-[14px] font-bold text-white">{n}</span>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brass-500 text-[14px] font-semibold text-white">{n}</span>
         <div className="min-w-0 flex-1">
-          <div className="text-[17px] font-semibold leading-tight text-slate-50">{scene.title}</div>
+          <div className="text-[17px] font-medium leading-tight text-slate-50">{scene.title}</div>
           <p className="mt-1 text-[15px] leading-relaxed text-slate-300">{scene.text}</p>
         </div>
       {!reduce && (
@@ -1222,7 +1222,7 @@ export function LoopFigure({ render, ms, still }: { render: (t: number) => React
       <div className="h-[3px] bg-fill">
         <div className="h-full bg-brass-500" style={{ width: `${(reduce ? 1 : t) * 100}%` }} />
       </div>
-      {paused && <span className="absolute right-3 top-3 rounded-full bg-card px-2 py-0.5 text-[12px] font-semibold text-slate-300">pozastaveno</span>}
+      {paused && <span className="absolute right-3 top-3 rounded-full bg-card px-2 py-0.5 text-[12px] font-medium text-slate-300">pozastaveno</span>}
     </div>
   );
 }

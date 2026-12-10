@@ -20,12 +20,12 @@ export function Badges() {
         <div className="flex items-center justify-between">
           <div>
             <div className="text-sm text-slate-400">Odemčené odznaky</div>
-            <div className="font-mono text-2xl font-bold">
+            <div className="font-mono text-2xl font-semibold">
               {earned}
               <span className="text-slate-500">/{BADGES.length}</span>
             </div>
           </div>
-          <IconTile icon="medal" color="#FF9500" size={48} />
+          <IconTile icon="medal" color="#d9791f" size={48} />
         </div>
         <div className="mt-2">
           <ProgressBar value={earned} max={BADGES.length} />
@@ -39,12 +39,12 @@ export function Badges() {
             <motion.div key={b.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.02 }}>
               <Card className={`h-full p-3 text-center ${at ? '' : 'opacity-60'}`}>
                 <div
-                  className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${at ? 'text-white shadow-[inset_0_-3px_0_rgba(0,0,0,0.12)]' : 'bg-fill text-slate-500'}`}
+                  className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${at ? 'text-white shadow-[inset_0_-1px_0_rgba(0,0,0,0.12)]' : 'bg-fill text-slate-500'}`}
                   style={at ? { background: TIER[b.tier] } : undefined}
                 >
                   <Icon name={b.icon} size={26} strokeWidth={2.2} />
                 </div>
-                <div className="mt-2 text-sm font-semibold text-slate-100">{b.title}</div>
+                <div className="mt-2 text-sm font-medium text-slate-100">{b.title}</div>
                 <div className="mt-0.5 text-[11px] leading-snug text-slate-400">{b.desc}</div>
                 {at ? (
                   <div className="mt-2 text-[11px] text-slate-400">{formatDate(at, false)}</div>

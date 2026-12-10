@@ -81,7 +81,7 @@ export function LockShelf({ locks, value, onChange }: { locks: LockItem[]; value
               {l ? (
                 <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} className="h-[100px] w-[80px]" />
               ) : (
-                <span className="mb-1 flex h-[84px] w-[66px] items-center justify-center rounded-[18px] border-[3px] border-dashed border-slate-600 text-slate-500">
+                <span className="mb-1 flex h-[84px] w-[66px] items-center justify-center rounded-[12px] border-2 border-dashed border-slate-600 text-slate-500">
                   <Icon name="x" size={26} strokeWidth={2.8} />
                 </span>
               )}
@@ -101,7 +101,7 @@ export function LockShelf({ locks, value, onChange }: { locks: LockItem[]; value
         </span>
       </div>
       <div className="mt-1 flex min-h-[28px] items-center justify-center gap-2 text-center">
-        <span className="truncate font-display text-[18px] font-semibold text-slate-50">{cur ? `${cur.brand} ${cur.name}` : 'Bez zámku'}</span>
+        <span className="truncate font-display text-[18px] font-medium text-slate-50">{cur ? `${cur.brand} ${cur.name}` : 'Bez zámku'}</span>
         {cur && <BeltBadge belt={cur.belt} size="sm" />}
       </div>
     </div>

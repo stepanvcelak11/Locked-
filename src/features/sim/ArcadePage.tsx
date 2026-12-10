@@ -51,17 +51,16 @@ export function ArcadePage() {
         <button
           type="button"
           onClick={() => setView('simulator')}
-          className="press relative block w-full overflow-hidden rounded-[28px] p-5 text-left text-white shadow-[0_6px_0_#4b23a8] active:shadow-[0_2px_0_#4b23a8]"
-          style={{ background: 'linear-gradient(140deg, #b56cff 0%, #8b45f0 55%, #6a3ae0 100%)' }}
+          className="press relative block w-full overflow-hidden rounded-[16px] p-5 text-left text-white shadow-[0_1px_0_#2e2560]"
+          style={{ background: 'linear-gradient(140deg, #6b56b8 0%, #4f3f93 60%, #3c3172 100%)' }}
         >
           <SimArt />
-          <span aria-hidden="true" className="absolute -left-8 -top-10 h-32 w-32 rounded-full bg-white/10" />
-          <span className="relative inline-flex items-center gap-1 rounded-full bg-[#ffd23f] px-2.5 py-0.5 text-[12px] font-extrabold text-[#5a3a00] shadow-[0_2px_0_#c99a00]">
+          <span className="relative inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[12px] font-semibold text-white">
             <Icon name="star" size={12} strokeWidth={2.8} /> Začni tady
           </span>
-          <span className="relative mt-3 block font-display text-[32px] font-bold leading-tight">{sim.title}</span>
-          <span className="relative mt-1 block max-w-[60%] text-[15px] font-semibold text-white/90">{sim.desc}. Uvidíš dovnitř, jak stavítka fungují.</span>
-          <span className="relative mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 font-display text-[17px] font-semibold text-[#7b3fe4] shadow-[0_4px_0_rgba(27,21,51,0.25)]">
+          <span className="relative mt-3 block font-display text-[32px] font-semibold leading-tight">{sim.title}</span>
+          <span className="relative mt-1 block max-w-[60%] text-[15px] font-medium text-white/90">{sim.desc}. Uvidíš dovnitř, jak stavítka fungují.</span>
+          <span className="relative mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 font-display text-[17px] font-medium text-[#4f3f93] shadow-[0_1px_0_rgba(23,24,28,0.25)]">
             <Icon name="play" size={16} strokeWidth={2.6} /> Hrát
           </span>
         </button>
@@ -75,16 +74,14 @@ export function ArcadePage() {
                 key={m.id}
                 type="button"
                 onClick={() => setView(m.id)}
-                className="press relative flex min-h-[150px] flex-col items-start overflow-hidden rounded-[24px] p-3.5 text-left text-white"
-                style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${m.color} 82%, #fff), ${m.color})`, boxShadow: `0 5px 0 color-mix(in srgb, ${m.color} 62%, #1b1533)` }}
+                className="card press relative flex min-h-[150px] flex-col items-start overflow-hidden p-3.5 text-left active:shadow-none"
               >
-                <span aria-hidden="true" className="absolute -bottom-6 -right-6 h-24 w-24 rounded-full bg-white/15" />
-                <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-white/25">
+                <span className="flex h-11 w-11 items-center justify-center rounded-[10px] text-white" style={{ background: m.color }}>
                   <Icon name={m.icon} size={24} strokeWidth={2.4} />
                 </span>
-                {badge && <span className="absolute right-3 top-3 rounded-full bg-white/25 px-2 py-0.5 text-[13px] font-extrabold">{badge}</span>}
-                <span className="mt-auto pt-4 font-display text-[19px] font-semibold leading-tight">{m.title}</span>
-                <span className="mt-0.5 line-clamp-2 text-[12px] font-bold leading-snug text-white/85">{m.desc}</span>
+                {badge && <span className="stamp absolute right-3 top-3 rounded-md bg-fill px-2 py-0.5 text-[13px] text-slate-300">{badge}</span>}
+                <span className="mt-auto pt-4 font-display text-[19px] font-medium leading-tight text-slate-50">{m.title}</span>
+                <span className="mt-0.5 line-clamp-2 text-[12px] font-medium leading-snug text-slate-400">{m.desc}</span>
               </button>
             );
           })}
@@ -98,7 +95,7 @@ export function ArcadePage() {
       <BackButton label="Trénink" onClick={() => setView(null)} />
       <div className="mb-4 flex items-center gap-3 px-1">
         <IconTile icon={cur.icon} color={cur.color} size={52} />
-        <h1 className="font-display text-[32px] font-bold leading-tight text-slate-50">{cur.title}</h1>
+        <h1 className="font-display text-[32px] font-semibold leading-tight text-slate-50">{cur.title}</h1>
       </div>
       {cur.id === 'simulator' && <SimulatorPanel />}
       {cur.id === 'quiz' && <QuizGame />}

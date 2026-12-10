@@ -239,10 +239,10 @@ export function TimerPage() {
 
   const setPenalty = (s: SolveRecord, p: Penalty) => updateSolve(s.id, { penalty: s.penalty === p ? 'none' : p });
 
-  // the whole pad changes colour: blue = idle, red = keep holding, green = let go, orange = inspection
+  // the whole pad changes colour: laminated steel = idle, red = keep holding, green = let go, orange = inspection
   const padBg =
-    phase === 'ready' ? IOS.green : phase === 'holding' ? IOS.red : phase === 'inspect' ? IOS.orange : 'linear-gradient(155deg, color-mix(in srgb, var(--tint-l) 78%, #fff), var(--tint-l) 55%, color-mix(in srgb, var(--tint-l) 80%, #6b2bd9))';
-  const padLip = phase === 'ready' ? '#14883f' : phase === 'holding' ? '#c2303d' : phase === 'inspect' ? '#c4600e' : 'var(--tint-shade)';
+    phase === 'ready' ? IOS.green : phase === 'holding' ? IOS.red : phase === 'inspect' ? IOS.orange : 'repeating-linear-gradient(180deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 15px), linear-gradient(160deg, #40444c, #2a2d33 55%, #1f2125)';
+  const padLip = phase === 'ready' ? '#14883f' : phase === 'holding' ? '#c2303d' : phase === 'inspect' ? '#c4600e' : '#141518';
 
   const mainText = (() => {
     if (phase === 'inspect' || ((phase === 'holding' || phase === 'ready') && prevPhase.current === 'inspect')) {
@@ -274,9 +274,9 @@ export function TimerPage() {
       <button type="button" onClick={() => setSetupOpen(true)} className="card press flex w-full items-center gap-3 px-3.5 py-3 text-left active:shadow-none wide:col-start-2 wide:row-start-1">
         <IconTile icon="lock" color={IOS.orange} size={44} />
         <span className="min-w-0 flex-1">
-          <span className="block text-[12px] font-extrabold uppercase tracking-wider text-slate-500">Trénuješ na</span>
-          <span className="block truncate font-display text-[19px] font-semibold leading-tight text-slate-50">{lock ? `${lock.brand} ${lock.name}` : 'Vyber zámek'}</span>
-          <span className="block truncate text-[13px] font-semibold text-slate-400">
+          <span className="block text-[12px] font-semibold uppercase tracking-wider text-slate-500">Trénuješ na</span>
+          <span className="block truncate font-display text-[19px] font-medium leading-tight text-slate-50">{lock ? `${lock.brand} ${lock.name}` : 'Vyber zámek'}</span>
+          <span className="block truncate text-[13px] font-medium text-slate-400">
             {pick ? pick.name : 'bez planžety'} · {cfg.technique}
             {settings.audioTrigger ? ' · mikrofon' : ''}
           </span>
@@ -289,8 +289,8 @@ export function TimerPage() {
       <div className="relative mt-[84px] wide:sticky wide:top-[calc(var(--safe-top)+3.5rem)] wide:col-start-1 wide:row-span-2 wide:row-start-1 wide:mt-[70px] short:mt-[66px]">
       <Shackle open={phase === 'stopped'} />
       <div
-        className="no-select touch-none relative z-10 flex h-[42vh] min-h-[320px] cursor-pointer wide:h-[calc(100dvh-170px)] wide:max-h-[600px] short:h-[calc(100dvh-140px)] short:min-h-[200px] flex-col items-center justify-center overflow-hidden rounded-[34px] text-white"
-        style={{ background: padBg, boxShadow: `0 6px 0 ${padLip}` }}
+        className="no-select touch-none relative z-10 flex h-[42vh] min-h-[320px] cursor-pointer wide:h-[calc(100dvh-170px)] wide:max-h-[600px] short:h-[calc(100dvh-140px)] short:min-h-[200px] flex-col items-center justify-center overflow-hidden rounded-[18px] text-white"
+        style={{ background: padBg, boxShadow: `0 1px 0 ${padLip}` }}
         onPointerDown={onPadDown}
         onPointerUp={onPadUp}
         onPointerCancel={onPadUp}
@@ -300,9 +300,7 @@ export function TimerPage() {
         onContextMenu={(e) => e.preventDefault()}
       >
         {/* playful background bubbles */}
-        <span aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
-        <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-8 h-48 w-48 rounded-full bg-white/10" />
-        <div className="absolute left-3 top-3 flex gap-1.5 text-[12px] font-extrabold">
+        <div className="absolute left-3 top-3 flex gap-1.5 text-[12px] font-semibold">
           {settings.audioTrigger && (
             <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1">
               <Icon name="mic" size={11} /> {mic.status === 'on' ? 'mikrofon' : mic.status}
@@ -313,7 +311,7 @@ export function TimerPage() {
         </div>
         <div className="short:[zoom:0.66]">
         <CylinderFace phase={phase} progress={ringProgress} holdMs={settings.holdToStartMs}>
-          <div className="rounded-full bg-white/20 px-3 py-0.5 text-[13px] font-extrabold uppercase tracking-wider">
+          <div className="rounded-full bg-white/20 px-3 py-0.5 text-[13px] font-semibold uppercase tracking-wider">
             {phase === 'idle' && (last ? 'Poslední pokus' : 'Připraveno')}
             {phase === 'inspect' && 'Prohlídka'}
             {phase === 'holding' && 'Drž…'}
@@ -324,11 +322,11 @@ export function TimerPage() {
             key={phase === 'stopped' ? lastId : 'live'}
             initial={phase === 'stopped' ? { scale: 1.08 } : false}
             animate={{ scale: 1 }}
-            className={`tabular mt-1 font-mono font-black leading-none tracking-tight [text-shadow:0_3px_0_rgba(27,21,51,0.18)] ${mainText.length > 6 ? 'text-[46px]' : 'text-[62px]'}`}
+            className={`tabular mt-1 font-mono font-bold leading-none tracking-tight [text-shadow:0_3px_0_rgba(23,24,28,0.18)] ${mainText.length > 6 ? 'text-[46px]' : 'text-[62px]'}`}
           >
             {mainText}
           </motion.div>
-          <div className="mt-1.5 flex h-5 items-center gap-1 text-[14px] font-extrabold text-white/85">
+          <div className="mt-1.5 flex h-5 items-center gap-1 text-[14px] font-semibold text-white/85">
             {Number.isFinite(stats.best) && (
               <>
                 <Icon name="trophy" size={14} strokeWidth={2.6} /> Rekord {formatTime(stats.best)}
@@ -337,14 +335,14 @@ export function TimerPage() {
           </div>
         </CylinderFace>
         </div>
-        <div className="mt-4 px-4 text-center text-[16px] font-bold text-white/90 short:mt-1 short:text-[14px]">
+        <div className="mt-4 px-4 text-center text-[16px] font-semibold text-white/90 short:mt-1 short:text-[14px]">
           {phase === 'idle' && (settings.inspectionSec ? 'Klepni pro prohlídku · podrž pro start' : `Podrž ${required === 2 ? 'dvěma prsty' : 'prst'} a pusť pro start`)}
           {phase === 'inspect' && 'Podrž a pusť pro start'}
           {phase === 'holding' && 'Drž, dokud nezapadnou všechna stavítka'}
           {phase === 'ready' && 'Pusť pro start'}
           {phase === 'stopped' && 'Podrž znovu pro další pokus'}
         </div>
-        <div className="absolute bottom-3 hidden text-[12px] font-semibold text-white/70 [@media(hover:hover)_and_(pointer:fine)]:block">Na počítači: mezerník</div>
+        <div className="absolute bottom-3 hidden text-[12px] font-medium text-white/70 [@media(hover:hover)_and_(pointer:fine)]:block">Na počítači: mezerník</div>
       </div>
       </div>
 
@@ -358,7 +356,7 @@ export function TimerPage() {
           onClick={() =>
             shareRecord({ time: effectiveTime(last), lock: lock ? `${lock.brand} ${lock.name}` : 'bez zámku', belt: lock?.belt, technique: last.technique, date: last.date, title: 'Nový rekord!' }).catch(() => {})
           }
-          className="press mt-4 flex w-full items-center justify-center gap-2 rounded-[18px] bg-gradient-to-r from-[#ffb01a] to-[#ff6a2b] py-3.5 font-display text-[18px] font-semibold text-white shadow-[0_4px_0_#c94e14]"
+          className="press mt-4 flex w-full items-center justify-center gap-2 rounded-[12px] bg-gradient-to-r from-[#ffb01a] to-[#ff6a2b] py-3.5 font-display text-[18px] font-medium text-white shadow-[0_1px_0_#c94e14]"
         >
           <Icon name="trophy" size={18} /> Nový rekord! Sdílet
         </motion.button>
@@ -411,7 +409,7 @@ export function TimerPage() {
       {/* Recent attempts */}
       <SectionTitle sub={lock ? `${lock.brand} ${lock.name}` : 'Všechny zámky'}>Poslední pokusy</SectionTitle>
       {recent.length === 0 ? (
-        <Card className="px-4 py-6 text-center text-[15px] font-semibold text-slate-400">Zatím žádné časy. Podrž stopky a jdi na to!</Card>
+        <Card className="px-4 py-6 text-center text-[15px] font-medium text-slate-400">Zatím žádné časy. Podrž stopky a jdi na to!</Card>
       ) : (
         <Card className="divide-y-2 divide-sep overflow-hidden">
           {shown.map((s, i) => {
@@ -419,21 +417,21 @@ export function TimerPage() {
             const isPb = Number.isFinite(effectiveTime(s)) && effectiveTime(s) === stats.best;
             return (
               <button key={s.id} className="flex w-full items-center gap-3 px-3.5 py-3 text-left active:bg-fill" onClick={() => setDetail(s)}>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] text-[13px] font-black ${isPb ? 'bg-[#ffbf1a] text-[#6b4300]' : 'bg-fill text-slate-400'}`}>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[13px] font-bold ${isPb ? 'bg-[#ffbf1a] text-[#6b4300]' : 'bg-fill text-slate-400'}`}>
                   {isPb ? <Icon name="star" size={15} strokeWidth={2.8} /> : n}
                 </span>
                 <span className={`stamp w-24 text-[17px] ${s.penalty === 'DNF' ? 'text-red-300' : isPb ? 'text-brass-500' : 'text-slate-50'}`}>{formatSolve(s.time, s.penalty)}</span>
-                <span className="flex flex-1 items-center gap-1.5 truncate text-[13px] font-bold text-slate-400">
+                <span className="flex flex-1 items-center gap-1.5 truncate text-[13px] font-semibold text-slate-400">
                   {s.technique}
                   {s.source === 'audio' && <Icon name="mic" size={13} />}
                   {s.source === 'gauntlet' && <Icon name="flag" size={13} />}
                   {s.note && <Icon name="note" size={13} />}
                 </span>
-                <span className="text-[13px] font-semibold text-slate-500">{relativeDay(s.date)}</span>
+                <span className="text-[13px] font-medium text-slate-500">{relativeDay(s.date)}</span>
               </button>
             );
           })}
-          <button className="w-full px-4 py-3.5 text-center text-[15px] font-extrabold text-brass-500 active:bg-fill" onClick={() => setHistoryOpen(true)}>
+          <button className="w-full px-4 py-3.5 text-center text-[15px] font-semibold text-brass-500 active:bg-fill" onClick={() => setHistoryOpen(true)}>
             {recent.length > 5 ? `Všechny pokusy a úpravy (${scoped.length})` : 'Upravit pokusy'}
           </button>
         </Card>
@@ -447,18 +445,18 @@ export function TimerPage() {
       <AnimatePresence>
         {phase === 'running' && (
           <motion.div
-            className="no-select touch-none fixed inset-0 z-[70] flex cursor-pointer flex-col items-center justify-center bg-brass-500 text-white"
+            className="no-select touch-none fixed inset-0 z-[70] flex cursor-pointer flex-col items-center justify-center bg-[#1f2125] text-white"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.08 }}
             onPointerDown={() => stop()}
           >
-            <div ref={liveRef} className="font-mono text-[24vw] font-black leading-none tabular text-white [text-shadow:0_4px_0_rgba(27,21,51,0.2)]">
+            <div ref={liveRef} className="font-mono text-[24vw] font-bold leading-none tabular text-white [text-shadow:0_4px_0_rgba(23,24,28,0.2)]">
               {settings.hideTimeWhileRunning ? '••.••' : '0.00'}
             </div>
-            <div className="mt-6 rounded-full bg-bad px-10 py-3.5 font-display text-xl font-semibold tracking-[0.25em] text-white shadow-[0_5px_0_#c2303d]">STOP</div>
-            <div className="absolute bottom-[calc(1.5rem+var(--safe-bottom))] text-center text-sm font-bold text-white/80">
+            <div className="mt-6 rounded-full bg-bad px-10 py-3.5 font-display text-xl font-medium tracking-[0.25em] text-white shadow-[0_1px_0_#c2303d]">STOP</div>
+            <div className="absolute bottom-[calc(1.5rem+var(--safe-bottom))] text-center text-sm font-semibold text-white/80">
               Klepni kamkoliv – kloubem, dlaní, loktem
               {settings.audioTrigger && mic.status === 'on' && (
                 <div className="mt-2 flex items-center justify-center gap-2">
@@ -469,7 +467,7 @@ export function TimerPage() {
                 </div>
               )}
             </div>
-            {lock && <div className="absolute top-[calc(1.5rem+var(--safe-top))] rounded-full bg-white/20 px-3 py-1 text-sm font-bold">{lock.brand} {lock.name}</div>}
+            {lock && <div className="absolute top-[calc(1.5rem+var(--safe-top))] rounded-full bg-white/20 px-3 py-1 text-sm font-semibold">{lock.brand} {lock.name}</div>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -519,11 +517,11 @@ function NoteSheet({ solve, onClose }: { solve: SolveRecord | null; onClose: () 
 function QuickStat({ label, value, icon, color }: { label: string; value: string; icon: IconName; color: string }) {
   return (
     <div className="card flex flex-col items-center px-2 pb-2.5 pt-3">
-      <span className="mb-1 flex h-8 w-8 items-center justify-center rounded-[11px]" style={{ background: `color-mix(in srgb, ${color} 16%, transparent)`, color }}>
+      <span className="mb-1 flex h-8 w-8 items-center justify-center rounded-[8px]" style={{ background: `color-mix(in srgb, ${color} 16%, transparent)`, color }}>
         <Icon name={icon} size={18} strokeWidth={2.5} />
       </span>
       <div className="stamp text-[18px] leading-tight text-slate-50">{value}</div>
-      <div className="text-[12px] font-bold text-slate-400">{label}</div>
+      <div className="text-[12px] font-semibold text-slate-400">{label}</div>
     </div>
   );
 }
@@ -550,7 +548,7 @@ function SetupSheet({ open, onClose, micLevel, micStatus }: { open: boolean; onC
           <GroupLabel>Zámek z poličky</GroupLabel>
           <LockShelf locks={data.locks} value={cfg.lockId} onChange={(id) => setTimerConfig({ lockId: id })} />
           {lock && (
-            <div className="-mt-0.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 text-[13px] font-semibold text-slate-400">
+            <div className="-mt-0.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 text-[13px] font-medium text-slate-400">
               <span>
                 {lock.pins} pinů · {lock.pinConfig.filter((p) => p.type !== 'standard' && p.type !== 'unknown').length} bezpečnostních
               </span>
@@ -585,7 +583,7 @@ function SetupSheet({ open, onClose, micLevel, micStatus }: { open: boolean; onC
       </ListGroup>
       {data.locks.length === 0 && (
         <button
-          className="mt-2 px-4 text-[15px] font-extrabold text-brass-500"
+          className="mt-2 px-4 text-[15px] font-semibold text-brass-500"
           onClick={() => {
             onClose();
             navigate('gear');
@@ -693,7 +691,7 @@ function CylinderFace({ phase, progress, holdMs, children }: { phase: string; pr
           const set = pinsSet || holding;
           return (
             <g key={deg}>
-              <circle cx={x} cy={y} r={8.5} fill="rgba(27,21,51,0.28)" />
+              <circle cx={x} cy={y} r={8.5} fill="rgba(23, 24, 28,0.28)" />
               <motion.circle
                 cx={x}
                 cy={y}
@@ -711,7 +709,7 @@ function CylinderFace({ phase, progress, holdMs, children }: { phase: string; pr
         <motion.g initial={false} animate={{ rotate: turned ? -55 : 0 }} style={{ originX: `${cx}px`, originY: `${cx}px` }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>
           <path
             d={`M${cx - 4} ${cx + 70}h8v6l3 3.5-3 3.5v6h-8v-5l-3-3.5 3-3.5z`}
-            fill="rgba(27,21,51,0.35)"
+            fill="rgba(23, 24, 28,0.35)"
           />
         </motion.g>
       </svg>

@@ -27,7 +27,7 @@ export const GUIDES: Guide[] = [
     desc: 'Krok za krokem od napínáku po cvaknutí',
     minutes: 5,
     icon: 'unlock',
-    color: '#34C759',
+    color: '#2e9a5a',
     practice: 'simulator',
     steps: [
       {
@@ -76,7 +76,7 @@ export const GUIDES: Guide[] = [
     desc: 'Nejdůležitější dovednost, kterou se nikdo nenaučí hned',
     minutes: 3,
     icon: 'tension',
-    color: '#007AFF',
+    color: '#3a62c9',
     practice: 'simulator',
     steps: [
       {
@@ -107,7 +107,7 @@ export const GUIDES: Guide[] = [
     desc: 'Hrábě na levné zámky během pár vteřin',
     minutes: 2,
     icon: 'zap',
-    color: '#FF9500',
+    color: '#d9791f',
     practice: 'timer',
     steps: [
       {
@@ -137,7 +137,7 @@ export const GUIDES: Guide[] = [
     desc: 'Jak projít prvními bezpečnostními stavítky',
     minutes: 4,
     icon: 'pin',
-    color: '#FF3B30',
+    color: '#d24545',
     practice: 'simulator',
     steps: [
       {

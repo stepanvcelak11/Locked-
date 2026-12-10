@@ -103,14 +103,14 @@ export function TopBar() {
   return (
     <>
       <header
-        className={`sticky top-0 z-30 pt-[var(--safe-top)] transition-colors duration-200 ${scrolled ? 'border-b-2 border-edge bg-ink-950' : 'border-b-2 border-transparent'}`}
+        className={`sticky top-0 z-30 pt-[var(--safe-top)] transition-colors duration-200 ${scrolled ? 'border-b border-edge bg-ink-950' : 'border-b border-transparent'}`}
       >
         <div className={`relative mx-auto flex h-12 items-center justify-between px-3 ${WIDTH[tab]}`}>
           {tab !== 'home' ? (
             <button
               type="button"
               onClick={() => navigate('home')}
-              className="press mt-1 flex h-10 items-center gap-1 rounded-[14px] border-2 border-edge bg-card pl-1.5 pr-3 font-display text-[16px] font-semibold text-slate-200 shadow-[0_3px_0_var(--color-edge)]"
+              className="press mt-1 flex h-10 items-center gap-1 rounded-[10px] border border-edge bg-card pl-1.5 pr-3 font-display text-[16px] font-medium text-slate-200 shadow-[0_1px_0_var(--color-edge)]"
               aria-label="Zpět do Dílny"
             >
               <Icon name="chevronLeft" size={20} strokeWidth={3} className="text-brass-500" />
@@ -120,13 +120,13 @@ export function TopBar() {
             <span />
           )}
           <motion.span
-            className="pointer-events-none absolute inset-x-28 truncate text-center font-display text-[19px] font-semibold text-slate-50"
+            className="pointer-events-none absolute inset-x-28 truncate text-center font-display text-[19px] font-medium text-slate-50"
             animate={{ opacity: scrolled || tab === 'timer' ? 1 : 0, y: scrolled || tab === 'timer' ? 0 : 4 }}
             transition={{ duration: 0.15 }}
           >
             {TITLES[tab]}
           </motion.span>
-          <button onClick={() => setOpen(true)} className="press mt-1 flex h-10 w-10 items-center justify-center rounded-[14px] border-2 border-edge bg-card text-slate-400 shadow-[0_3px_0_var(--color-edge)]" aria-label="Nastavení">
+          <button onClick={() => setOpen(true)} className="press mt-1 flex h-10 w-10 items-center justify-center rounded-[10px] border border-edge bg-card text-slate-400 shadow-[0_1px_0_var(--color-edge)]" aria-label="Nastavení">
             <Icon name="settings" size={21} strokeWidth={2.4} />
           </button>
         </div>
@@ -178,10 +178,10 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
             <Icon name="mute" size={16} className="text-slate-500" />
             <input type="range" aria-label="Hlasitost" className="slider flex-1" min={0} max={1} step={0.05} value={s.volume} onChange={(e) => updateSettings({ volume: +e.target.value })} />
             <Icon name="volume" size={18} className="text-slate-500" />
-            <button className="text-[15px] font-extrabold text-brass-500" onClick={() => sound.pinSet()}>
+            <button className="text-[15px] font-semibold text-brass-500" onClick={() => sound.pinSet()}>
               Test
             </button>
-            <span className="absolute bottom-0 left-4 right-0 h-[2px] bg-sep" />
+            <span className="absolute bottom-0 left-4 right-0 h-px bg-sep" />
           </div>
         )}
         {s.sound && (
@@ -197,18 +197,18 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
       <GroupLabel>Stopky</GroupLabel>
       <ListGroup>
         <div className="relative px-4 py-3">
-          <div className="mb-2 flex justify-between text-[16px] font-bold text-slate-50">
+          <div className="mb-2 flex justify-between text-[16px] font-semibold text-slate-50">
             <span>Podržení pro start</span>
             <span className="font-mono text-slate-400">{(s.holdToStartMs / 1000).toFixed(2)} s</span>
           </div>
           <input type="range" aria-label="Doba podržení" className="slider w-full" min={0} max={1500} step={50} value={s.holdToStartMs} onChange={(e) => updateSettings({ holdToStartMs: +e.target.value })} />
-          <span className="absolute bottom-0 left-4 right-0 h-[2px] bg-sep" />
+          <span className="absolute bottom-0 left-4 right-0 h-px bg-sep" />
         </div>
         <ListRow title="Vyžadovat 2 prsty" sub="Start až po položení dvou prstů">
           <Switch checked={s.requireTwoFingers} onChange={(v) => updateSettings({ requireTwoFingers: v })} label="Vyžadovat 2 prsty" />
         </ListRow>
         <div className="relative px-4 py-3">
-          <div className="mb-2 text-[16px] font-bold text-slate-50">Prohlídka zámku před startem</div>
+          <div className="mb-2 text-[16px] font-semibold text-slate-50">Prohlídka zámku před startem</div>
           <Segmented
             value={String(s.inspectionSec)}
             onChange={(v) => updateSettings({ inspectionSec: +v })}
@@ -219,7 +219,7 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
               { id: '15', label: '15 s' },
             ]}
           />
-          <span className="absolute bottom-0 left-4 right-0 h-[2px] bg-sep" />
+          <span className="absolute bottom-0 left-4 right-0 h-px bg-sep" />
         </div>
         <ListRow title="Skrýt čas během měření" sub="Menší stres, lepší soustředění" last>
           <Switch checked={s.hideTimeWhileRunning} onChange={(v) => updateSettings({ hideTimeWhileRunning: v })} label="Skrýt čas" />
@@ -229,7 +229,7 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
       <GroupLabel>Simulátor</GroupLabel>
       <ListGroup>
         <div className="relative px-4 py-3">
-          <div className="mb-2 text-[16px] font-bold text-slate-50">Obtížnost fyziky</div>
+          <div className="mb-2 text-[16px] font-semibold text-slate-50">Obtížnost fyziky</div>
           <Segmented
             value={s.simDifficulty}
             onChange={(v) => updateSettings({ simDifficulty: v })}
@@ -239,7 +239,7 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
               { id: 'hard', label: 'Těžká' },
             ]}
           />
-          <span className="absolute bottom-0 left-4 right-0 h-[2px] bg-sep" />
+          <span className="absolute bottom-0 left-4 right-0 h-px bg-sep" />
         </div>
         <ListRow title="Zvýraznit binding pin" sub="V průhledném režimu" last>
           <Switch checked={s.showBindingHint} onChange={(v) => updateSettings({ showBindingHint: v })} label="Zvýraznit binding pin" />
@@ -252,7 +252,7 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
         <ListRow icon="upload" color={IOS.green} title="Nahrát zálohu" onClick={() => fileRef.current?.click()} />
         <ListRow icon="list" color={IOS.gray} title="Exportovat časy do CSV" onClick={downloadCsv} last />
       </ListGroup>
-      <p className="mt-1.5 px-4 text-[13px] font-semibold text-slate-400">Vše je uloženo jen v tomto zařízení a funguje offline.</p>
+      <p className="mt-1.5 px-4 text-[13px] font-medium text-slate-400">Vše je uloženo jen v tomto zařízení a funguje offline.</p>
       <input
         ref={fileRef}
         type="file"
@@ -314,7 +314,7 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
           ))}
         </ul>
       )}
-      <p className="mt-5 pb-2 text-center text-[13px] font-semibold text-slate-500">Locked 2.0 · funguje offline</p>
+      <p className="mt-5 pb-2 text-center text-[13px] font-medium text-slate-500">Locked 2.0 · funguje offline</p>
     </Sheet>
   );
 }
@@ -334,25 +334,25 @@ export function EthicsGate() {
         >
           <div className="mx-auto flex min-h-full max-w-md flex-col">
             <div className="flex flex-col items-center text-center">
-              <img src="./icons/icon-192.png" alt="" width={84} height={84} className="rounded-[20px] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.5)]" />
-              <h1 className="mt-5 font-display text-[36px] font-bold leading-tight text-slate-50">Vítej v Locked!</h1>
-              <p className="mt-2 text-[16px] font-semibold text-slate-400">Locksport je sport a vzdělávání. Než začneš, potvrď prosím dvě zlatá pravidla.</p>
+              <img src="./icons/icon-192.png" alt="" width={84} height={84} className="rounded-[12px] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.5)]" />
+              <h1 className="mt-5 font-display text-[36px] font-semibold leading-tight text-slate-50">Vítej v Locked!</h1>
+              <p className="mt-2 text-[16px] font-medium text-slate-400">Locksport je sport a vzdělávání. Než začneš, potvrď prosím dvě zlatá pravidla.</p>
             </div>
             <ul className="mt-8 space-y-6">
               {golden.map((r) => (
                 <li key={r.title} className="flex gap-4">
                   <IconTile icon={r.icon} color={r.color} size={44} />
                   <div>
-                    <div className="font-display text-[19px] font-semibold text-slate-50">{r.title}</div>
-                    <p className="mt-0.5 text-[15px] font-semibold leading-snug text-slate-400">{r.text}</p>
+                    <div className="font-display text-[19px] font-medium text-slate-50">{r.title}</div>
+                    <p className="mt-0.5 text-[15px] font-medium leading-snug text-slate-400">{r.text}</p>
                   </div>
                 </li>
               ))}
             </ul>
             <div className="flex-1" />
             <p className="mt-6 text-center text-[13px] text-slate-500">Celý etický kodex a přehled zákonů najdeš v Encyklopedii.</p>
-            <button type="button" onClick={() => setChecked((v) => !v)} className="card press mt-3 flex w-full items-center gap-3 p-3.5 text-left text-[15px] font-bold text-slate-100">
-              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] border-2 transition ${checked ? 'border-brass-500 bg-brass-500 text-white' : 'border-slate-600'}`}>
+            <button type="button" onClick={() => setChecked((v) => !v)} className="card press mt-3 flex w-full items-center gap-3 p-3.5 text-left text-[15px] font-semibold text-slate-100">
+              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] border transition ${checked ? 'border-brass-500 bg-brass-500 text-white' : 'border-slate-600'}`}>
                 {checked && <Icon name="check" size={14} strokeWidth={3.2} />}
               </span>
               Budu otevírat pouze zámky, které vlastním a které nejsou v provozu.
@@ -392,16 +392,16 @@ export function Toasts() {
             exit={{ y: -30, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             onClick={() => dismissToast(t.id)}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-[22px] border-2 border-edge bg-card px-3.5 py-3 text-left shadow-[0_4px_0_var(--color-edge),0_14px_30px_-12px_rgba(27,21,51,0.35)]"
+            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-[14px] border border-edge bg-card px-3.5 py-3 text-left shadow-[0_1px_0_var(--color-edge),0_14px_30px_-12px_rgba(23,24,28,0.35)]"
           >
             {isIconName(t.icon) ? (
               <IconTile icon={t.icon} color={t.tone === 'bad' ? IOS.red : t.tone === 'ok' ? IOS.green : t.tone === 'brass' ? IOS.orange : IOS.blue} size={36} />
             ) : (
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-fill text-xl">{t.icon}</span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] bg-fill text-xl">{t.icon}</span>
             )}
             <span className="min-w-0">
-              <span className="block font-display text-[16px] font-semibold text-slate-50">{t.title}</span>
-              {t.body && <span className="block text-[13px] font-semibold text-slate-400">{t.body}</span>}
+              <span className="block font-display text-[16px] font-medium text-slate-50">{t.title}</span>
+              {t.body && <span className="block text-[13px] font-medium text-slate-400">{t.body}</span>}
             </span>
           </motion.button>
         ))}
@@ -436,15 +436,15 @@ export function SystemBanners() {
           initial={{ y: 30, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 30, opacity: 0 }}
-          className="fixed inset-x-3 bottom-[calc(1rem+var(--safe-bottom))] z-[80] mx-auto flex max-w-md items-center gap-3 rounded-[22px] border-2 border-edge bg-card px-3.5 py-3 shadow-[0_4px_0_var(--color-edge),0_14px_30px_-12px_rgba(27,21,51,0.35)]"
+          className="fixed inset-x-3 bottom-[calc(1rem+var(--safe-bottom))] z-[80] mx-auto flex max-w-md items-center gap-3 rounded-[14px] border border-edge bg-card px-3.5 py-3 shadow-[0_1px_0_var(--color-edge),0_14px_30px_-12px_rgba(23,24,28,0.35)]"
           role="status"
         >
           <IconTile icon="sparkles" color={IOS.blue} size={34} />
           <span className="min-w-0 flex-1">
-            <span className="block font-display text-[16px] font-semibold text-slate-50">Je tu nová verze</span>
-            <span className="block text-[13px] font-semibold text-slate-400">Obnov aplikaci a máš ji. Data zůstanou.</span>
+            <span className="block font-display text-[16px] font-medium text-slate-50">Je tu nová verze</span>
+            <span className="block text-[13px] font-medium text-slate-400">Obnov aplikaci a máš ji. Data zůstanou.</span>
           </span>
-          <button type="button" onClick={() => location.reload()} className="press rounded-full px-3.5 py-1.5 text-[14px] font-extrabold text-white" style={{ background: IOS.blue, boxShadow: '0 3px 0 #2f3bb0' }}>
+          <button type="button" onClick={() => location.reload()} className="press rounded-full px-3.5 py-1.5 text-[14px] font-semibold text-white" style={{ background: IOS.blue, boxShadow: '0 1px 0 #2f3bb0' }}>
             Obnovit
           </button>
           <button type="button" onClick={() => setUpdate(false)} className="p-1 text-slate-500" aria-label="Později">

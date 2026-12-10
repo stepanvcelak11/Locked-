@@ -296,7 +296,7 @@ export function LockSimulator({
       {/* Controls */}
       <div className={`card mt-3 p-3.5 ${compact ? '' : ''}`}>
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-xs font-semibold text-steel-400">Napínák</span>
+          <span className="text-xs font-medium text-steel-400">Napínák</span>
           <span className="font-mono text-sm" style={{ color: tensionColor }}>
             {Math.round(tension * 100)} %
           </span>
@@ -317,14 +317,14 @@ export function LockSimulator({
             <button
               key={p.id}
               onClick={() => setTension(p.value)}
-              className={`rounded-xl border px-2 py-2 text-xs font-semibold transition ${
+              className={`rounded-xl border px-2 py-2 text-xs font-medium transition ${
                 Math.abs(tension - p.value) < 0.02 ? 'border-brass-500 bg-brass-500/15 text-brass-300' : 'border-sep text-steel-400 hover:text-slate-100'
               }`}
             >
               {p.label}
             </button>
           ))}
-          <button onClick={() => setTension(0)} className="rounded-xl border border-bad/40 bg-bad/10 px-2 py-2 text-xs font-semibold text-red-300">
+          <button onClick={() => setTension(0)} className="rounded-xl border border-bad/40 bg-bad/10 px-2 py-2 text-xs font-medium text-red-300">
             Povolit
           </button>
         </div>
@@ -359,7 +359,7 @@ export function LockSimulator({
                 <IconTile icon="unlock" color={IOS.green} size={44} />
               </motion.div>
               <div className="flex-1">
-                <div className="font-semibold text-emerald-300">Zámek otevřen za {formatTime(result.time)}</div>
+                <div className="font-medium text-emerald-300">Zámek otevřen za {formatTime(result.time)}</div>
                 <div className="text-xs text-slate-400">
                   Max. napětí {Math.round(result.maxTension * 100)} % · přemačknutí {result.oversets} · resetů {result.resets}
                 </div>

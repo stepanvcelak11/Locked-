@@ -57,17 +57,17 @@ export function Drills() {
       <div className="grid grid-cols-3 gap-2">
         <div className="card p-3 text-center">
           <IconTile icon="flame" color={IOS.red} size={34} />
-          <div className="font-mono text-lg font-bold">{streak}</div>
+          <div className="font-mono text-lg font-semibold">{streak}</div>
           <div className="text-xs text-slate-500">dní v řadě</div>
         </div>
         <div className="card p-3 text-center">
           <IconTile icon="check" color={IOS.green} size={34} />
-          <div className="font-mono text-lg font-bold">{drills.filter((d) => progress(d)[0] >= progress(d)[1]).length}/3</div>
+          <div className="font-mono text-lg font-semibold">{drills.filter((d) => progress(d)[0] >= progress(d)[1]).length}/3</div>
           <div className="text-xs text-slate-500">dnes</div>
         </div>
         <div className="card p-3 text-center">
           <IconTile icon="star" color={IOS.orange} size={34} />
-          <div className="font-mono text-lg font-bold">{totalXp}</div>
+          <div className="font-mono text-lg font-semibold">{totalXp}</div>
           <div className="text-xs text-slate-500">XP celkem</div>
         </div>
       </div>
@@ -87,10 +87,10 @@ export function Drills() {
                   <div className="flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="font-semibold text-slate-100">{d.title}</div>
+                        <div className="font-medium text-slate-100">{d.title}</div>
                         <div className="text-xs text-azure-400">{d.focus}</div>
                       </div>
-                      <span className="rounded-full bg-brass-500/15 px-2 py-0.5 text-xs font-semibold text-brass-300">+{d.xp} XP</span>
+                      <span className="rounded-full bg-brass-500/15 px-2 py-0.5 text-xs font-medium text-brass-300">+{d.xp} XP</span>
                     </div>
                     <p className="mt-1.5 text-sm text-slate-300">{d.description}</p>
                     {t > 1 && (

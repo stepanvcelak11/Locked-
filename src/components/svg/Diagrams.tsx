@@ -16,10 +16,10 @@ export const P = {
   driver: '#B9BFCB',
   driverStroke: '#5E6470',
   spring: '#8E8E93',
-  shear: '#FF9500',
-  red: '#FF3B30',
-  green: '#34C759',
-  blue: '#007AFF',
+  shear: '#d9791f',
+  red: '#d24545',
+  green: '#2e9a5a',
+  blue: '#3a62c9',
   label: '#8E8E93',
   ink: '#1C1C1E',
 };
@@ -37,7 +37,7 @@ export function Label({ x, y, children, anchor = 'start', color = P.label }: { x
       strokeWidth={3}
       strokeLinejoin="round"
       paintOrder="stroke"
-      fontFamily="'Nunito Variable', system-ui, sans-serif"
+      fontFamily="'Inter Variable', system-ui, sans-serif"
     >
       {children}
     </text>
@@ -180,7 +180,7 @@ function Badge({ x, y, children, color = P.blue }: { x: number; y: number; child
   return (
     <g>
       <circle cx={x} cy={y} r={6.5} fill={color} />
-      <text x={x} y={y + 3.2} fontSize={9} fontWeight={700} fill="#fff" textAnchor="middle" fontFamily="'Nunito Variable', system-ui, sans-serif">
+      <text x={x} y={y + 3.2} fontSize={9} fontWeight={700} fill="#fff" textAnchor="middle" fontFamily="'Inter Variable', system-ui, sans-serif">
         {children}
       </text>
     </g>

@@ -200,7 +200,7 @@ function TensionTool({ profile, caption = true }: { profile: ToolProfile; captio
 
 function Caption2({ x, y, children }: { x: number; y: number; children: string }) {
   return (
-    <text x={x} y={y} fontSize={7.5} fontWeight={600} fill="#8E8E93" textAnchor="middle" fontFamily="'Nunito Variable', system-ui, sans-serif">
+    <text x={x} y={y} fontSize={7.5} fontWeight={600} fill="#8E8E93" textAnchor="middle" fontFamily="'Inter Variable', system-ui, sans-serif">
       {children}
     </text>
   );
@@ -303,7 +303,7 @@ const C = {
   keyway: '#3A3A3C',
   driver: '#B9BFCB',
   key: '#F2B544',
-  shear: '#FF9500',
+  shear: '#d9791f',
   tool: '#0A6CFF',
   wrench: '#21A44A',
   text: '#8E8E93',
@@ -311,7 +311,7 @@ const C = {
 
 function Caption({ children }: { children: string }) {
   return (
-    <text x={112} y={117} textAnchor="middle" fontSize={8} fontWeight={600} fill={C.text} fontFamily="'Nunito Variable', system-ui, sans-serif">
+    <text x={112} y={117} textAnchor="middle" fontSize={8} fontWeight={600} fill={C.text} fontFamily="'Inter Variable', system-ui, sans-serif">
       {children}
     </text>
   );

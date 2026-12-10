@@ -190,7 +190,7 @@ export function QuizGame() {
             )}
           </div>
           <div className="p-4">
-            <h3 className="text-lg font-semibold">{mode === 'keyway' ? 'Keyway Match' : 'Mechanism X-Ray'}</h3>
+            <h3 className="text-lg font-medium">{mode === 'keyway' ? 'Keyway Match' : 'Mechanism X-Ray'}</h3>
             <p className="mt-1 text-sm text-slate-400">
               {mode === 'keyway'
                 ? 'Poznej zámek podle profilu klíčové dírky nebo siluety a vyber správný typ i doporučený nástroj.'
@@ -212,7 +212,7 @@ export function QuizGame() {
             <Card className="divide-y divide-sep">
               {history.slice(0, 5).map((h, i) => (
                 <div key={h.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                  <span className={`w-6 font-mono font-bold ${i === 0 ? 'text-brass-400' : 'text-slate-500'}`}>#{i + 1}</span>
+                  <span className={`w-6 font-mono font-semibold ${i === 0 ? 'text-brass-400' : 'text-slate-500'}`}>#{i + 1}</span>
                   <span className="flex-1 font-mono text-slate-100">{h.score} b</span>
                   <span className="text-xs text-slate-400">
                     {h.correct}/{h.total} · série {h.bestStreak}
@@ -235,9 +235,9 @@ export function QuizGame() {
         <motion.div initial={{ scale: 0.5, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 12 }} className="flex justify-center">
           <IconTile icon={pct >= 0.8 ? 'trophy' : pct >= 0.5 ? 'medal' : 'book'} color={pct >= 0.8 ? IOS.orange : pct >= 0.5 ? IOS.gray : IOS.blue} size={72} />
         </motion.div>
-        <div className="mt-3 font-mono text-4xl font-bold text-brass-500">{score}</div>
+        <div className="mt-3 font-mono text-4xl font-semibold text-brass-500">{score}</div>
         <div className="text-sm text-slate-400">bodů</div>
-        {score >= best && <div className="mt-2 text-sm font-semibold text-emerald-300">Nový osobní rekord!</div>}
+        {score >= best && <div className="mt-2 text-sm font-medium text-emerald-300">Nový osobní rekord!</div>}
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-well p-3">
             <div className="font-mono text-xl">
@@ -270,11 +270,11 @@ export function QuizGame() {
         </span>
         <span className="flex items-center gap-3">
           {streak > 1 && (
-            <motion.span key={streak} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="rounded-full bg-orange-500/20 px-2 py-0.5 text-xs font-semibold text-orange-300">
+            <motion.span key={streak} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="rounded-full bg-orange-500/20 px-2 py-0.5 text-xs font-medium text-orange-300">
               <Icon name="flame" size={12} className="inline" /> ×{(1 + Math.min(streak, 8) * 0.25).toFixed(2)}
             </motion.span>
           )}
-          <span className="font-mono font-semibold text-brass-300">{score} b</span>
+          <span className="font-mono font-medium text-brass-300">{score} b</span>
         </span>
       </div>
       <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-well">
@@ -290,7 +290,7 @@ export function QuizGame() {
               {q!.visual}
               <AnimatePresence>
                 {gain !== null && gain > 0 && (
-                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: -10 }} exit={{ opacity: 0 }} className="absolute right-4 top-4 font-mono text-lg font-bold text-emerald-300">
+                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: -10 }} exit={{ opacity: 0 }} className="absolute right-4 top-4 font-mono text-lg font-semibold text-emerald-300">
                     +{gain}
                   </motion.div>
                 )}

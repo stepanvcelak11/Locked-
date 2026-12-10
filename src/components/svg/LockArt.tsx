@@ -4,7 +4,7 @@ import { beltOf } from '../../data/labels';
 
 const STEEL = '#b9c0cc';
 const STEEL_DARK = '#7d8594';
-const INK = '#1b1533';
+const INK = '#17181c';
 
 /**
  * A lock drawn the way it hangs on a collector's pegboard. The body takes the
@@ -28,7 +28,7 @@ export function LockArt({
   const light = belt === 'white' || belt === 'yellow';
   const body = belt === 'white' ? '#eef0f4' : b.color;
   const edge = `color-mix(in srgb, ${body} 70%, ${INK})`;
-  const keyway = light ? '#3a3456' : 'rgba(27,21,51,0.75)';
+  const keyway = light ? '#3a3456' : 'rgba(23, 24, 28,0.75)';
   const spring = { type: 'spring' as const, stiffness: 260, damping: 14 };
 
   if (formFactor === 'padlock' && mechanism === 'disc-detainer') {

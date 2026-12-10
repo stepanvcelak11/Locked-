@@ -93,8 +93,8 @@ export function SolveSheet({ id, onClose }: { id: string | null; onClose: () => 
       {s && (
         <div>
           <div className="text-center">
-            <div className={`font-mono text-[44px] font-bold leading-tight ${s.penalty === 'DNF' ? 'text-red-300' : 'text-slate-50'}`}>{formatSolve(s.time, s.penalty)}</div>
-            <div className="text-[13px] font-semibold text-slate-400">
+            <div className={`font-mono text-[44px] font-semibold leading-tight ${s.penalty === 'DNF' ? 'text-red-300' : 'text-slate-50'}`}>{formatSolve(s.time, s.penalty)}</div>
+            <div className="text-[13px] font-medium text-slate-400">
               {formatDate(s.date)} · {s.source === 'audio' ? 'zastaveno zvukem' : s.source === 'gauntlet' ? 'z výzvy' : 'stopky'}
             </div>
             {s.penalty !== 'DNF' && (
@@ -127,7 +127,7 @@ export function SolveSheet({ id, onClose }: { id: string | null; onClose: () => 
 
           <div className="mt-4 grid grid-cols-[1fr_1.7fr] gap-3">
             <label className="block">
-              <span className="mb-1 block px-1 text-[13px] font-semibold text-slate-400">Čas</span>
+              <span className="mb-1 block px-1 text-[13px] font-medium text-slate-400">Čas</span>
               <input
                 className={`field font-mono ${timeErr ? 'ring-2 ring-[var(--color-bad)]' : ''}`}
                 inputMode="decimal"
@@ -140,7 +140,7 @@ export function SolveSheet({ id, onClose }: { id: string | null; onClose: () => 
               <span className={`mt-1 block px-1 text-[12px] ${timeErr ? 'text-red-300' : 'text-slate-500'}`}>{timeErr ? 'Zadej třeba 42.15 nebo 1:05.30' : 'např. 42.15 nebo 1:05.30'}</span>
             </label>
             <label className="block">
-              <span className="mb-1 block px-1 text-[13px] font-semibold text-slate-400">Kdy</span>
+              <span className="mb-1 block px-1 text-[13px] font-medium text-slate-400">Kdy</span>
               <input
                 type="datetime-local"
                 className="field"
@@ -163,7 +163,7 @@ export function SolveSheet({ id, onClose }: { id: string | null; onClose: () => 
             placeholder="např. 3. stavítko spool, pomohlo povolit"
           />
 
-          <p className="mt-3 px-1 text-center text-[12px] font-semibold text-slate-500">Změny se ukládají hned a statistiky se přepočítají.</p>
+          <p className="mt-3 px-1 text-center text-[12px] font-medium text-slate-500">Změny se ukládají hned a statistiky se přepočítají.</p>
 
           <Button
             variant="danger"
@@ -268,7 +268,7 @@ export function HistorySheet({ open, onClose, lockId = null }: { open: boolean; 
         </div>
       ) : (
         <div>
-          <div className="mb-2 text-center text-[13px] font-semibold text-slate-400">{sel.length ? `Vybráno ${sel.length}` : 'Klepnutím vyber pokusy'}</div>
+          <div className="mb-2 text-center text-[13px] font-medium text-slate-400">{sel.length ? `Vybráno ${sel.length}` : 'Klepnutím vyber pokusy'}</div>
           <div className="grid grid-cols-4 gap-1.5">
             {(
               [
@@ -348,13 +348,13 @@ export function HistorySheet({ open, onClose, lockId = null }: { open: boolean; 
           </Button>
         </div>
         {selecting && list.length > 0 && (
-          <button type="button" className="mt-2 px-1 text-[15px] font-extrabold text-brass-500" onClick={() => setSel(sel.length === list.length ? [] : list.map((s) => s.id))}>
+          <button type="button" className="mt-2 px-1 text-[15px] font-semibold text-brass-500" onClick={() => setSel(sel.length === list.length ? [] : list.map((s) => s.id))}>
             {sel.length === list.length ? 'Zrušit výběr' : `Vybrat vše (${list.length})`}
           </button>
         )}
-        {!selecting && <p className="mt-2 px-1 text-[13px] font-semibold text-slate-400">Klepni na pokus a oprav ho. Přes „Vybrat“ změníš víc pokusů najednou.</p>}
+        {!selecting && <p className="mt-2 px-1 text-[13px] font-medium text-slate-400">Klepni na pokus a oprav ho. Přes „Vybrat“ změníš víc pokusů najednou.</p>}
 
-        {days.length === 0 && <div className="card mt-4 px-4 py-8 text-center text-[15px] font-semibold text-slate-400">Žádné pokusy.</div>}
+        {days.length === 0 && <div className="card mt-4 px-4 py-8 text-center text-[15px] font-medium text-slate-400">Žádné pokusy.</div>}
         {days.map(([day, items]) => (
           <div key={day}>
             <div className="mt-4 flex items-center justify-between px-1">
@@ -371,11 +371,11 @@ export function HistorySheet({ open, onClose, lockId = null }: { open: boolean; 
                 return (
                   <button key={s.id} type="button" onClick={() => (selecting ? toggle(s.id) : setEditId(s.id))} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition active:bg-fill ${on ? 'bg-brass-500/10' : ''}`}>
                     {selecting && (
-                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-transparent bg-brass-500 text-white' : 'border-sep text-transparent'}`}>
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${on ? 'border-transparent bg-brass-500 text-white' : 'border-sep text-transparent'}`}>
                         <Icon name="check" size={13} strokeWidth={3.2} />
                       </span>
                     )}
-                    <span className={`w-20 shrink-0 font-mono text-[17px] font-semibold ${s.penalty === 'DNF' ? 'text-red-300' : 'text-slate-50'}`}>{formatSolve(s.time, s.penalty)}</span>
+                    <span className={`w-20 shrink-0 font-mono text-[17px] font-medium ${s.penalty === 'DNF' ? 'text-red-300' : 'text-slate-50'}`}>{formatSolve(s.time, s.penalty)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] text-slate-200">{lockName(s.lockId)}</span>
                       <span className="block truncate text-[12px] text-slate-400">
@@ -391,7 +391,7 @@ export function HistorySheet({ open, onClose, lockId = null }: { open: boolean; 
           </div>
         ))}
         {list.length > 0 && (
-          <p className="mt-4 text-center text-[12px] font-semibold text-slate-500">
+          <p className="mt-4 text-center text-[12px] font-medium text-slate-500">
             {list.length} pokusů · nejlepší {formatTime(Math.min(...list.map(effectiveTime)), { dnfLabel: '—' })}
           </p>
         )}

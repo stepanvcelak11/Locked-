@@ -12,7 +12,7 @@ export interface RecordCard {
   title?: string;
 }
 
-const FONT = "'Fredoka Variable', 'Nunito Variable', system-ui, sans-serif";
+const FONT = "'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif";
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -33,28 +33,24 @@ export async function renderRecordCard(c: RecordCard): Promise<Blob> {
   cv.height = H;
   const ctx = cv.getContext('2d')!;
   try {
-    await document.fonts?.load("700 64px 'Fredoka Variable'");
+    await document.fonts?.load("700 64px 'Space Grotesk Variable'");
     await document.fonts?.ready;
   } catch {
     /* fonts API missing */
   }
 
-  const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, '#1a8cff');
-  g.addColorStop(0.55, '#3b5bdb');
-  g.addColorStop(1, '#5e3bd6');
+  // laminated steel, like the timer pad
+  const g = ctx.createLinearGradient(0, 0, W * 0.4, H);
+  g.addColorStop(0, '#40444c');
+  g.addColorStop(0.55, '#2a2d33');
+  g.addColorStop(1, '#1f2125');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-
-  // soft pins motif
-  ctx.globalAlpha = 0.09;
-  ctx.fillStyle = '#fff';
-  [180, 330, 480, 630, 780, 930].forEach((x, i) => {
-    const h = 110 + ((i * 97) % 90);
-    roundRect(ctx, x - 40, H - h - 40, 80, h, 24);
-    ctx.fill();
-  });
-  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(255,255,255,0.045)';
+  for (let y = 0; y < H; y += 30) ctx.fillRect(0, y, W, 2);
+  // accent rule under the wordmark
+  ctx.fillStyle = '#e2a92a';
+  ctx.fillRect(66, 300, 120, 6);
 
   // padlock mark + wordmark
   ctx.strokeStyle = '#fff';
@@ -65,7 +61,7 @@ export async function renderRecordCard(c: RecordCard): Promise<Blob> {
   ctx.moveTo(86, 150);
   ctx.lineTo(86, 182);
   ctx.stroke();
-  ctx.fillStyle = '#ffd27a';
+  ctx.fillStyle = '#e2a92a';
   roundRect(ctx, 66, 176, 108, 82, 18);
   ctx.fill();
   ctx.fillStyle = '#fff';
@@ -79,7 +75,7 @@ export async function renderRecordCard(c: RecordCard): Promise<Blob> {
   ctx.fillText(c.title ?? 'Osobní rekord', W / 2, 430);
   ctx.globalAlpha = 1;
 
-  ctx.font = `800 230px ${FONT}`;
+  ctx.font = `700 230px ${FONT}`;
   ctx.fillText(formatTime(c.time), W / 2, 600);
   ctx.font = `500 44px ${FONT}`;
   ctx.globalAlpha = 0.8;

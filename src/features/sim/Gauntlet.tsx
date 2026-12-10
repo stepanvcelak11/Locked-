@@ -252,7 +252,7 @@ export function Gauntlet() {
         </div>
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
           <div className="mb-2 text-base text-brass-300">{slots?.[current]?.label}</div>
-          <div className="font-mono text-[22vw] font-bold leading-none tabular text-slate-50 sm:text-8xl">{formatTime(now)}</div>
+          <div className="font-mono text-[22vw] font-semibold leading-none tabular text-slate-50 sm:text-8xl">{formatTime(now)}</div>
           <div className="mt-6 w-full max-w-sm space-y-2">
             {splits.map((s, i) => {
               const ref = pbSplit(i);
@@ -291,7 +291,7 @@ export function Gauntlet() {
             onClick={() => setPreset(x.id)}
             className={`rounded-2xl border p-3 text-left transition ${preset === x.id ? 'border-brass-500 bg-brass-500/10' : 'border-sep bg-fill'}`}
           >
-            <div className={`text-sm font-semibold ${preset === x.id ? 'text-brass-300' : 'text-slate-200'}`}>{x.label}</div>
+            <div className={`text-sm font-medium ${preset === x.id ? 'text-brass-300' : 'text-slate-200'}`}>{x.label}</div>
             <div className="mt-0.5 text-[11px] text-slate-400">{x.desc}</div>
             <div className="mt-2 flex gap-1">
               {x.belts.map((b, i) => (
@@ -312,7 +312,7 @@ export function Gauntlet() {
               <Card className="mt-3 divide-y divide-sep">
                 {slots.map((s, i) => (
                   <div key={i} className="flex items-center gap-3 px-4 py-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-well font-mono font-bold text-brass-400">{i + 1}</span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-well font-mono font-semibold text-brass-400">{i + 1}</span>
                     <div className="flex-1 text-sm text-slate-100">{s.label}</div>
                     <BeltBadge belt={s.belt} size="sm" />
                   </div>
@@ -345,7 +345,7 @@ export function Gauntlet() {
       <AnimatePresence>
         {phase === 'countdown' && (
           <motion.div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/95" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <motion.div key={count} initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="font-mono text-9xl font-bold brass-text">
+            <motion.div key={count} initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="font-mono text-9xl font-semibold brass-text">
               {count > 0 ? count : 'GO'}
             </motion.div>
           </motion.div>
@@ -358,7 +358,7 @@ export function Gauntlet() {
             <span className="text-sm text-slate-400">
               Zámek <b className="text-slate-100">{splits.length + 1}</b>/3
             </span>
-            <span className="font-mono text-2xl font-bold text-slate-50 tabular">{formatTime(now)}</span>
+            <span className="font-mono text-2xl font-semibold text-slate-50 tabular">{formatTime(now)}</span>
             <button className="rounded-full border border-bad/50 px-3 py-1 text-xs text-red-300" onClick={() => finish([...splits, now], true)}>
               Vzdát
             </button>
@@ -374,18 +374,18 @@ export function Gauntlet() {
         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
           <Card className="mt-4 p-5 text-center">
             {result.dnf ? (
-              <div className="text-2xl font-bold text-red-300">DNF</div>
+              <div className="text-2xl font-semibold text-red-300">DNF</div>
             ) : (
               <motion.div
                 initial={{ rotate: -25, scale: 0.3 }}
                 animate={{ rotate: 0, scale: 1 }}
                 transition={{ type: 'spring', stiffness: 220, damping: 10 }}
-                className={`mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br text-6xl font-black shadow-2xl ${RANK_STYLE[result.rank!]}`}
+                className={`mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br text-6xl font-bold shadow-2xl ${RANK_STYLE[result.rank!]}`}
               >
                 {result.rank}
               </motion.div>
             )}
-            <div className="mt-3 font-mono text-4xl font-bold text-slate-50">{formatTime(result.time)}</div>
+            <div className="mt-3 font-mono text-4xl font-semibold text-slate-50">{formatTime(result.time)}</div>
             {pb && pb.id !== result.id && !result.dnf && (
               <div className={`text-sm ${result.time! <= pb.time! ? 'text-emerald-300' : 'text-slate-400'}`}>
                 {result.time! <= pb.time! ? 'Nový osobní rekord!' : `PB ${formatTime(pb.time)} (+${formatTime(result.time! - pb.time!)})`}
@@ -419,8 +419,8 @@ export function Gauntlet() {
         <Card className="divide-y divide-sep">
           {history.slice(0, 5).map((h, i) => (
             <div key={h.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-              <span className={`w-6 font-mono font-bold ${i === 0 ? 'text-brass-400' : 'text-slate-500'}`}>#{i + 1}</span>
-              <span className={`flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br text-xs font-black ${RANK_STYLE[h.rank ?? 'C']}`}>{h.rank}</span>
+              <span className={`w-6 font-mono font-semibold ${i === 0 ? 'text-brass-400' : 'text-slate-500'}`}>#{i + 1}</span>
+              <span className={`flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br text-xs font-bold ${RANK_STYLE[h.rank ?? 'C']}`}>{h.rank}</span>
               <span className="flex-1 font-mono">{formatTime(h.time)}</span>
               <span className="text-xs text-slate-500">{formatDate(h.date, false)}</span>
             </div>

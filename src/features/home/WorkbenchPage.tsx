@@ -175,8 +175,8 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
       {/* header: title + a post-it with the next step */}
       <div className="mb-3 flex items-start justify-between gap-3 px-1">
         <div className="min-w-0">
-          <h1 className="font-display text-[34px] font-bold leading-[1.05] text-slate-50">Dílna</h1>
-          <p className="mt-0.5 text-[15px] font-semibold text-slate-400">{greeting()} Na co si dnes posvítíme?</p>
+          <h1 className="font-display text-[34px] font-semibold leading-[1.05] text-slate-50">Dílna</h1>
+          <p className="mt-0.5 text-[15px] font-medium text-slate-400">{greeting()} Na co si dnes posvítíme?</p>
         </div>
         <PostIt text={next.text} go={{ tab: next.tab, extra: next.extra }} />
       </div>
@@ -193,7 +193,7 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
       </div>
 
       {/* the desk */}
-      <div className="wood relative mt-3.5 rounded-[30px] p-3 wide:p-4 short:mt-0 short:p-3">
+      <div className="wood relative mt-3.5 rounded-[18px] p-3 wide:p-4 short:mt-0 short:p-3">
         <div className="desk-grid grid gap-3">
           <div className="relative [grid-area:vise] h-[178px] wide:h-[210px] short:h-[150px] roomy:h-[360px]">
             <Lamp on={dark} onToggle={() => updateSettings({ theme: dark ? 'light' : 'dark' })} />
@@ -215,7 +215,7 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
             <AcrylicLock />
           </DeskItem>
           <DeskItem desk="gear-tools" tab="gear" extra={{ gear: 'tools' }} label="Nástroje" icon="pick" className="[grid-area:mat] h-[104px] wide:h-[112px] short:h-[92px] roomy:h-[180px]" aria-label={`Nástroje, ${data.tools.length}`}>
-            <div className="mat absolute inset-0 overflow-hidden rounded-[20px]">
+            <div className="mat absolute inset-0 overflow-hidden rounded-[12px]">
               <span className="absolute inset-x-0 top-0 flex h-2.5 justify-between px-3 opacity-60" aria-hidden="true">
                 {Array.from({ length: 24 }, (_, i) => (
                   <span key={i} className="w-px bg-white" style={{ height: i % 4 === 0 ? 10 : 5 }} />
@@ -284,15 +284,16 @@ function DeskItem({
       type="button"
       data-desk={desk}
       aria-label={ariaLabel ?? label}
-      className={`desk-item group relative block w-full rounded-[22px] text-left outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)] ${className}`}
+      className={`desk-item group relative block w-full rounded-[14px] text-left outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)] ${className}`}
       onClick={() => fly(ref.current!, desk, { tab, extra })}
     >
       {children}
       <span
-        className="absolute bottom-1.5 left-1.5 z-20 inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-display text-[13px] font-semibold leading-none text-white"
-        style={{ background: color, boxShadow: `0 3px 0 color-mix(in srgb, ${color} 62%, #1b1533)` }}
+        className="absolute bottom-1.5 left-1.5 z-20 inline-flex items-center gap-1.5 rounded-md bg-[#17181c]/80 py-1 pl-1.5 pr-2 font-display text-[13px] font-medium leading-none text-white"
       >
-        <Icon name={icon} size={14} strokeWidth={2.6} />
+        <span className="flex h-[18px] w-[18px] items-center justify-center rounded-[5px]" style={{ background: color }}>
+          <Icon name={icon} size={12} strokeWidth={2.6} />
+        </span>
         {label}
       </span>
     </button>
@@ -311,7 +312,7 @@ function PostIt({ text, go }: { text: string; go: Go }) {
       onClick={() => fly(ref.current!, `${go.tab}-postit`, go)}
     >
       <span className="tape -top-2.5 left-1/2 -translate-x-1/2 rotate-[-4deg]" style={{ width: 52, height: 16 }} />
-      <span className="block font-hand text-[13px] font-bold uppercase tracking-wide opacity-60">Kam dál</span>
+      <span className="block font-hand text-[13px] font-semibold uppercase tracking-wide opacity-60">Kam dál</span>
       <span className="block font-hand text-[19px] leading-[1.05]">{text} →</span>
     </button>
   );
@@ -321,10 +322,10 @@ function PostIt({ text, go }: { text: string; go: Go }) {
 function WallBoard({ locks }: { locks: { id: string; formFactor: Parameters<typeof LockArt>[0]['formFactor']; mechanism: Parameters<typeof LockArt>[0]['mechanism']; belt: Parameters<typeof LockArt>[0]['belt']; open: boolean }[] }) {
   const shown = locks.slice(-6);
   return (
-    <div className="pegboard absolute inset-0 flex items-start justify-center gap-1.5 overflow-hidden rounded-[22px] border-2 border-[var(--peg-edge)] px-2 pt-2 shadow-[0_3px_0_var(--peg-edge)]">
+    <div className="pegboard absolute inset-0 flex items-start justify-center gap-1.5 overflow-hidden rounded-[14px] border border-[var(--peg-edge)] px-2 pt-2 shadow-[0_1px_0_var(--peg-edge)]">
       {shown.length === 0 &&
         [0, 1, 2].map((i) => (
-          <span key={i} className="mt-3 flex h-[66px] w-12 items-center justify-center rounded-xl border-2 border-dashed border-[var(--peg-edge)] text-[var(--peg-edge)]">
+          <span key={i} className="mt-3 flex h-[66px] w-12 items-center justify-center rounded-xl border border-dashed border-[var(--peg-edge)] text-[var(--peg-edge)]">
             <Icon name="plus" size={18} strokeWidth={3} />
           </span>
         ))}
@@ -334,7 +335,7 @@ function WallBoard({ locks }: { locks: { id: string; formFactor: Parameters<type
           className={`hang ${i % 2 ? 'hang-l' : ''} relative flex w-[46px] shrink-0 flex-col items-center wide:w-[56px] roomy:w-[84px] ${i >= 4 ? 'hidden wide:flex' : ''}`}
           style={{ animationDelay: `${0.2 + i * 0.12}s` }}
         >
-          <span className="h-2.5 w-2.5 rounded-full bg-[#7d8594] shadow-[inset_0_-2px_0_rgba(0,0,0,0.25)]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#7d8594] shadow-[inset_0_-1px_0_rgba(0,0,0,0.25)]" />
           <span className="h-2 w-[3px] bg-[#9aa1ad]" />
           <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} open={l.open} className="-mt-0.5 h-[64px] roomy:h-[110px] w-full" />
         </span>
@@ -343,7 +344,7 @@ function WallBoard({ locks }: { locks: { id: string; formFactor: Parameters<type
   );
 }
 
-const CUPS = ['#ffbf1a', '#c9d1dd', '#e0915a', '#ffbf1a'];
+const CUPS = ['#e2a92a', '#c9d1dd', '#c98a5a', '#e2a92a'];
 
 function TrophyShelf({ count }: { count: number }) {
   const cups = Math.min(count, 3);
@@ -352,7 +353,7 @@ function TrophyShelf({ count }: { count: number }) {
       <div className="absolute inset-x-1 top-[18px] flex items-end justify-center gap-1">
         {cups === 0 &&
           [0, 1].map((i) => (
-            <span key={i} className="h-[58px] w-9 rounded-t-[14px] border-2 border-dashed border-slate-600" />
+            <span key={i} className="h-[58px] w-9 rounded-t-[10px] border border-dashed border-slate-600" />
           ))}
         {Array.from({ length: cups }, (_, i) => (
           <Trophy key={i} color={CUPS[i]} big={i === 0} />
@@ -367,7 +368,7 @@ function TrophyShelf({ count }: { count: number }) {
 }
 
 function Trophy({ color, big }: { color: string; big?: boolean }) {
-  const shade = `color-mix(in srgb, ${color} 68%, #1b1533)`;
+  const shade = `color-mix(in srgb, ${color} 68%, #17181c)`;
   return (
     <svg viewBox="0 0 40 60" className={big ? 'h-[64px] w-[43px]' : 'h-[50px] w-[33px]'} aria-hidden="true">
       <path d="M8 10c-7 0-7 14 4 15M32 10c7 0 7 14-4 15" fill="none" stroke={shade} strokeWidth="3" />
@@ -383,7 +384,7 @@ function Trophy({ color, big }: { color: string; big?: boolean }) {
 /* Bench vise clamping the lock you train on, with a stopwatch showing its record. */
 function Vise({ lock, name, best }: { lock: { formFactor: Parameters<typeof LockArt>[0]['formFactor']; mechanism: Parameters<typeof LockArt>[0]['mechanism']; belt: Parameters<typeof LockArt>[0]['belt'] } | null; name: string | null; best: number | null }) {
   const body = SECTION.timer;
-  const shade = 'color-mix(in srgb, #4a5cff 62%, #1b1533)';
+  const shade = 'color-mix(in srgb, #3a62c9 62%, #17181c)';
   return (
     <div className="absolute inset-0">
       <div className="absolute inset-x-0 bottom-0 top-1 mx-auto aspect-[200/150] max-h-full max-w-full">
@@ -420,13 +421,13 @@ function Vise({ lock, name, best }: { lock: { formFactor: Parameters<typeof Lock
       {/* stopwatch with the record */}
       <div className="absolute right-0.5 top-0.5 z-10 flex flex-col items-center">
         <span className="h-2 w-3 rounded-t-[3px] bg-[#7d8594]" />
-        <span className="flex h-[58px] w-[58px] flex-col items-center justify-center rounded-full roomy:h-[78px] roomy:w-[78px] border-[3px] border-[#7d8594] bg-card shadow-[0_3px_0_rgba(27,21,51,0.25)]">
-          <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">rekord</span>
+        <span className="flex h-[58px] w-[58px] flex-col items-center justify-center rounded-full roomy:h-[78px] roomy:w-[78px] border-2 border-[#7d8594] bg-card shadow-[0_1px_0_rgba(23,24,28,0.25)]">
+          <span className="text-[9px] font-semibold uppercase tracking-wider text-slate-500">rekord</span>
           <span className="stamp text-[13px] leading-none text-slate-50">{best != null && Number.isFinite(best) ? formatTime(best) : '—'}</span>
         </span>
       </div>
       {name && (
-        <span className="absolute left-0 top-0.5 z-20 max-w-[58%] truncate rounded-full bg-black/25 px-2 py-0.5 text-[11px] font-extrabold text-white">{name}</span>
+        <span className="absolute left-0 top-0.5 z-20 max-w-[58%] truncate rounded-full bg-black/25 px-2 py-0.5 text-[11px] font-semibold text-white">{name}</span>
       )}
     </div>
   );
@@ -448,7 +449,7 @@ function Lamp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
         <path d="M22 158L10 92L40 34" fill="none" stroke="#5b6372" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
         <circle cx="10" cy="92" r="5" fill="#7d8594" />
         <g transform="rotate(28 40 34)">
-          <path d="M28 22h24l8 22H20z" fill={on ? '#ffbf1a' : '#ec2d6a'} stroke="#1b1533" strokeOpacity="0.25" strokeWidth="2" />
+          <path d="M28 22h24l8 22H20z" fill={on ? '#e2a92a' : '#9a3b36'} stroke="#17181c" strokeOpacity="0.25" strokeWidth="2" />
           <ellipse cx="40" cy="44" rx="16" ry="4" fill={on ? '#fff6c8' : '#4e4769'} />
         </g>
         {on && <circle cx="34" cy="52" r="10" fill="#fff3b0" opacity="0.7" />}
@@ -461,7 +462,7 @@ function Lamp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 function Notebook({ read, total }: { read: number; total: number }) {
   return (
     <div className="absolute inset-1.5 -rotate-[3deg]">
-      <div className="paper absolute inset-0 overflow-hidden rounded-[10px] shadow-[0_4px_0_rgba(27,21,51,0.22)]">
+      <div className="paper absolute inset-0 overflow-hidden rounded-[7px] shadow-[0_1px_0_rgba(23,24,28,0.22)]">
         {/* spiral */}
         <span className="absolute inset-x-3 top-1.5 flex justify-between" aria-hidden="true">
           {Array.from({ length: 9 }, (_, i) => (
@@ -469,10 +470,10 @@ function Notebook({ read, total }: { read: number; total: number }) {
           ))}
         </span>
         <div className="absolute left-[34px] right-2 top-6">
-          <span className="block font-hand text-[30px] font-bold leading-none text-[#1b1533]">Návody</span>
-          <span className="mt-1 block font-hand text-[18px] leading-none text-[#ec2d6a]">přečteno {read}/{total}</span>
+          <span className="block font-hand text-[30px] font-semibold leading-none text-[#17181c]">Návody</span>
+          <span className="mt-1 block font-hand text-[18px] leading-none text-[#c0392b]">přečteno {read}/{total}</span>
           <svg viewBox="0 0 90 20" className="mt-1.5 h-4 w-[70px]" aria-hidden="true">
-            <path d="M2 12h60l8-8 4 3-5 5h18" fill="none" stroke="#4a5cff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M2 12h60l8-8 4 3-5 5h18" fill="none" stroke="#3a62c9" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
       </div>
@@ -502,7 +503,7 @@ function AcrylicLock() {
             </g>
           );
         })}
-        <line x1="12" x2="108" y1="64" y2="64" stroke="#ec2d6a" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.8" />
+        <line x1="12" x2="108" y1="64" y2="64" stroke="#c0392b" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.8" />
         <path d="M22 12l22 40" stroke="#fff" strokeOpacity="0.55" strokeWidth="5" strokeLinecap="round" />
       </svg>
     </div>

@@ -21,8 +21,8 @@ export function ShearLineDemo() {
       <svg viewBox="0 0 240 150" className="w-full">
         <rect x={10} y={8} width={220} height={136} rx={10} fill="#D9DCE3" stroke="#8E8E93" />
         <motion.rect x={16} y={SHEAR} width={208} height={78} rx={6} fill="#CFE3FF" stroke="#4A90E2" animate={{ x: all ? 22 : 16 }} />
-        <line x1={12} x2={228} y1={SHEAR} y2={SHEAR} stroke="#FF9500" strokeDasharray="4 3" />
-        <text x={226} y={SHEAR - 4} textAnchor="end" fontSize={8} fill="#FF9500">
+        <line x1={12} x2={228} y1={SHEAR} y2={SHEAR} stroke="#d9791f" strokeDasharray="4 3" />
+        <text x={226} y={SHEAR - 4} textAnchor="end" fontSize={8} fill="#d9791f">
           střižná rovina
         </text>
         {targets.map((t, i) => {
@@ -34,7 +34,7 @@ export function ShearLineDemo() {
             <g key={i}>
               <rect x={cx - 11} y={14} width={22} height={110} fill="#000" fillOpacity={0.08} />
               <path d={spring(cx, 16, keyTop - 32)} fill="none" stroke="#8E8E93" />
-              <rect x={cx - 10} y={keyTop - 32} width={20} height={32} rx={2} fill={aligned[i] ? '#34C759' : '#B9BFCB'} />
+              <rect x={cx - 10} y={keyTop - 32} width={20} height={32} rx={2} fill={aligned[i] ? '#2e9a5a' : '#B9BFCB'} />
               <path d={`M${cx - 10} ${keyTop}h20v${keyLen - 5}l-10 6-10-6z`} fill="#F2B544" />
             </g>
           );
@@ -93,13 +93,13 @@ export function BindingOrderDemo() {
         </g>
         {offsets.map((_, i) => (
           <g key={i}>
-            <rect x={40 + i * 40 - pinW / 2} y={20} width={pinW} height={50} rx={2} fill={contact[i] ? '#FF3B30' : '#B9BFCB'} />
+            <rect x={40 + i * 40 - pinW / 2} y={20} width={pinW} height={50} rx={2} fill={contact[i] ? '#d24545' : '#B9BFCB'} />
             <text x={40 + i * 40} y={16} textAnchor="middle" fontSize={8} fill="#8E8E93">
               {i + 1}
             </text>
           </g>
         ))}
-        <line x1={12} x2={228} y1={56} y2={56} stroke="#FF9500" strokeDasharray="4 3" />
+        <line x1={12} x2={228} y1={56} y2={56} stroke="#d9791f" strokeDasharray="4 3" />
       </svg>
       <div className="mt-2 flex items-center gap-3 text-xs">
         <span className="w-20 text-slate-400">Napětí</span>

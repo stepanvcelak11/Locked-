@@ -37,7 +37,7 @@ export function BindingTracker({
   return (
     <div className="rounded-2xl border border-sep bg-well p-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-semibold text-steel-400">Binding Order Tracker</span>
+        <span className="text-xs font-medium text-steel-400">Binding Order Tracker</span>
         <span className="text-[10px] text-slate-500">{recording ? 'Klepej na piny v pořadí tuhnutí' : 'Klepnutím změníš typ pinu'}</span>
       </div>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, pins)}, minmax(0, 1fr))` }}>
@@ -56,14 +56,14 @@ export function BindingTracker({
             >
               <span className="text-[10px] font-mono text-slate-500">#{i}</span>
               <PinShapeArt kind={t === 'unknown' ? 'standard' : t} className={`h-14 ${t === 'unknown' ? 'opacity-30' : ''}`} />
-              <span className="mt-0.5 text-[9px] font-semibold" style={{ color: PIN_TYPES[t].color }}>
+              <span className="mt-0.5 text-[9px] font-medium" style={{ color: PIN_TYPES[t].color }}>
                 {PIN_TYPES[t].short}
               </span>
               {pos >= 0 && (
                 <motion.span
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
-                  className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-brass-500 text-[10px] font-bold text-white"
+                  className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-brass-500 text-[10px] font-semibold text-white"
                 >
                   {pos + 1}
                 </motion.span>
@@ -82,7 +82,7 @@ export function BindingTracker({
           )}
           <button
             type="button"
-            className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${recording ? 'bg-bad/20 text-red-300' : 'bg-brass-500 text-white'}`}
+            className={`rounded-lg px-2.5 py-1 text-xs font-medium ${recording ? 'bg-bad/20 text-red-300' : 'bg-brass-500 text-white'}`}
             onClick={() => {
               if (!recording) onChange(config, []);
               setRecording((r) => !r);

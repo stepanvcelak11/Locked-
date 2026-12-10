@@ -9,12 +9,12 @@ type Variant = 'brass' | 'steel' | 'ghost' | 'danger' | 'ok' | 'outline';
 
 /* Chunky buttons: filled ones sit on a darker 'lip' and sink when pressed. */
 const VARIANTS: Record<Variant, string> = {
-  brass: 'bg-brass-500 text-white font-extrabold lip press hover:brightness-105',
-  steel: 'bg-card text-brass-500 font-extrabold border-2 border-edge lip press [--lip:var(--color-edge)]',
-  ghost: 'bg-transparent text-brass-500 font-bold hover:bg-fill active:opacity-60',
-  danger: 'bg-bad text-white font-extrabold lip press [--lip:color-mix(in_srgb,var(--color-bad)_70%,#1b1533)]',
-  ok: 'bg-ok text-white font-extrabold lip press [--lip:color-mix(in_srgb,var(--color-ok)_70%,#1b1533)]',
-  outline: 'bg-card text-slate-100 font-extrabold border-2 border-edge lip press [--lip:var(--color-edge)]',
+  brass: 'bg-brass-500 text-white font-semibold lip press hover:brightness-105',
+  steel: 'bg-card text-brass-500 font-semibold border border-edge lip press [--lip:var(--color-edge)]',
+  ghost: 'bg-transparent text-brass-500 font-semibold hover:bg-fill active:opacity-60',
+  danger: 'bg-bad text-white font-semibold lip press [--lip:color-mix(in_srgb,var(--color-bad)_70%,#17181c)]',
+  ok: 'bg-ok text-white font-semibold lip press [--lip:color-mix(in_srgb,var(--color-ok)_70%,#17181c)]',
+  outline: 'bg-card text-slate-100 font-semibold border border-edge lip press [--lip:var(--color-edge)]',
 };
 
 export function Button({
@@ -26,9 +26,9 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg'; icon?: IconName }) {
   const sizes = {
-    sm: 'min-h-9 px-4 py-1.5 text-[15px] rounded-full gap-1.5',
+    sm: 'min-h-9 px-3.5 py-1.5 text-[15px] rounded-lg gap-1.5',
     md: 'min-h-12 px-4 py-2.5 text-[16px] rounded-2xl gap-2',
-    lg: 'min-h-[56px] px-5 py-3.5 text-[18px] rounded-[18px] gap-2',
+    lg: 'min-h-[56px] px-5 py-3.5 text-[18px] rounded-[12px] gap-2',
   };
   return (
     <button
@@ -55,8 +55,8 @@ export function SectionTitle({ children, action, sub }: { children: ReactNode; a
   return (
     <div className="mb-3 mt-8 flex items-end justify-between gap-3 px-1 first:mt-0">
       <div className="min-w-0">
-        <h2 className="font-display text-[24px] font-semibold leading-tight text-slate-50">{children}</h2>
-        {sub && <p className="mt-0.5 text-[14px] font-semibold text-slate-400">{sub}</p>}
+        <h2 className="font-display text-[24px] font-medium leading-tight text-slate-50">{children}</h2>
+        {sub && <p className="mt-0.5 text-[14px] font-medium text-slate-400">{sub}</p>}
       </div>
       {action}
     </div>
@@ -66,8 +66,8 @@ export function SectionTitle({ children, action, sub }: { children: ReactNode; a
 /** Small heading above a group, with a dot in the section colour. */
 export function GroupLabel({ children, dot }: { children: ReactNode; dot?: string }) {
   return (
-    <div className="mb-2 mt-7 flex items-center gap-2 px-1 font-display text-[18px] font-semibold text-slate-50">
-      <span className="h-3 w-3 shrink-0 rounded-full bg-brass-500 shadow-[inset_0_0_0_1.5px_rgba(27,21,51,0.12)]" style={dot ? { background: dot } : undefined} />
+    <div className="mb-2 mt-7 flex items-center gap-2 px-1 font-display text-[18px] font-medium text-slate-50">
+      <span className="h-3 w-3 shrink-0 rounded-full bg-brass-500 shadow-[inset_0_0_0_1.5px_rgba(23,24,28,0.12)]" style={dot ? { background: dot } : undefined} />
       {children}
     </div>
   );
@@ -88,7 +88,7 @@ export function Segmented<T extends string>({
   size?: 'sm' | 'md';
 }) {
   return (
-    <div className={`relative flex rounded-2xl bg-fill p-1 ${className}`}>
+    <div className={`relative flex rounded-xl bg-fill p-[3px] ${className}`}>
       {options.map((o) => {
         const active = o.id === value;
         return (
@@ -96,14 +96,14 @@ export function Segmented<T extends string>({
             key={o.id}
             type="button"
             onClick={() => onChange(o.id)}
-            className={`relative z-10 flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl font-extrabold ${size === 'sm' ? 'px-2 py-1 text-[12px]' : 'px-2 py-2 text-[14px]'} transition-colors ${
-              active ? 'text-white' : 'text-slate-400'
+            className={`relative z-10 flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-[9px] font-semibold ${size === 'sm' ? 'px-2 py-1 text-[12px]' : 'px-2 py-2 text-[14px]'} transition-colors ${
+              active ? 'text-slate-50' : 'text-slate-400'
             }`}
           >
             {active && (
               <motion.span
                 layoutId={`seg-${options.map((x) => x.id).join('')}`}
-                className="absolute inset-0 -z-10 rounded-xl bg-brass-500 shadow-[0_3px_0_var(--tint-shade)]"
+                className="absolute inset-0 -z-10 rounded-[9px] bg-seg shadow-[0_1px_3px_rgba(23,24,28,0.14)]"
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}
               />
             )}
@@ -130,10 +130,10 @@ export function Chip({
     <button
       type="button"
       onClick={onClick}
-      className={`press whitespace-nowrap rounded-full border-2 px-3.5 py-1.5 text-[14px] font-extrabold ${
-        active ? 'border-transparent bg-brass-500 text-white shadow-[0_3px_0_var(--tint-shade)]' : 'border-edge bg-card text-slate-300 shadow-[0_3px_0_var(--color-edge)]'
+      className={`press whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[14px] font-semibold ${
+        active ? 'border-transparent bg-slate-50 text-ink-950' : 'border-edge bg-card text-slate-300'
       }`}
-      style={color && active ? { background: color } : undefined}
+      style={color && active ? { background: color, color: '#fff' } : undefined}
     >
       {children}
     </button>
@@ -144,7 +144,7 @@ export function BeltBadge({ belt, size = 'md', showLabel = true }: { belt: Belt;
   const b = beltOf(belt);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-extrabold ${size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'}`}
+      className={`inline-flex items-center gap-1.5 rounded-full font-semibold ${size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'}`}
       style={{ background: b.color, color: b.text, boxShadow: belt === 'white' || belt === 'black' ? 'inset 0 0 0 1px rgba(120,120,128,0.35)' : undefined }}
       title={`${b.label} pás`}
     >
@@ -203,11 +203,11 @@ export function Sheet({
           // stop catching taps the moment the sheet starts closing, even if the exit animation never reports completion
           exit={{ opacity: 0, pointerEvents: 'none', transition: { duration: 0.18 } }}
         >
-          <div className="absolute inset-0 bg-[#1b1533]/50" onClick={onClose} />
+          <div className="absolute inset-0 bg-[#17181c]/50" onClick={onClose} />
           <motion.div
             role="dialog"
             aria-modal="true"
-            className={`relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-[30px] bg-ink-950 shadow-2xl sm:rounded-[30px] ${tall ? 'h-[94dvh]' : 'max-h-[94dvh]'}`}
+            className={`relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-[18px] bg-ink-950 shadow-2xl sm:rounded-[18px] ${tall ? 'h-[94dvh]' : 'max-h-[94dvh]'}`}
             // a whole transform string + opacity run on the compositor (WAAPI), not frame by frame in JS
             initial={{ transform: 'translateY(64px)', opacity: 0.6 }}
             animate={{ transform: 'translateY(0px)', opacity: 1, transition: { duration: 0.26, ease: [0.2, 0.9, 0.3, 1] } }}
@@ -215,13 +215,13 @@ export function Sheet({
           >
             <div className="mx-auto mt-2 h-[6px] w-11 rounded-full bg-fill-strong sm:hidden" />
             <div className="relative flex items-center justify-center px-14 pb-2 pt-2.5">
-              <div className="truncate font-display text-[20px] font-semibold text-slate-50">{title}</div>
-              <button onClick={onClose} className="press absolute right-3 top-1.5 rounded-full border-2 border-edge bg-card p-1.5 text-slate-400" aria-label="Zavřít">
+              <div className="truncate font-display text-[20px] font-medium text-slate-50">{title}</div>
+              <button onClick={onClose} className="press absolute right-3 top-1.5 rounded-full border border-edge bg-card p-1.5 text-slate-400" aria-label="Zavřít">
                 <Icon name="x" size={18} strokeWidth={3} />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-3">{children}</div>
-            {footer && <div className="border-t-2 border-edge bg-ink-950 px-4 py-3 pb-[calc(0.75rem+var(--safe-bottom))]">{footer}</div>}
+            {footer && <div className="border-t border-edge bg-ink-950 px-4 py-3 pb-[calc(0.75rem+var(--safe-bottom))]">{footer}</div>}
           </motion.div>
         </motion.div>
       )}
@@ -232,9 +232,9 @@ export function Sheet({
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <label className="mb-3 block">
-      <span className="mb-1.5 block px-1 text-[14px] font-extrabold text-slate-300">{label}</span>
+      <span className="mb-1.5 block px-1 text-[14px] font-semibold text-slate-300">{label}</span>
       {children}
-      {hint && <span className="mt-1 block px-1 text-xs font-semibold text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1 block px-1 text-xs font-medium text-slate-500">{hint}</span>}
     </label>
   );
 }
@@ -251,7 +251,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${checked ? 'bg-ok' : 'bg-fill-strong'}`}
     >
       <motion.span
-        className="absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_0_rgba(27,21,51,0.25)]"
+        className="absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_1px_0_rgba(23,24,28,0.25)]"
         animate={{ left: checked ? 22 : 2 }}
         transition={{ type: 'spring', stiffness: 600, damping: 35 }}
       />
@@ -263,8 +263,8 @@ export function Toggle({ checked, onChange, label, desc }: { checked: boolean; o
   return (
     <div className="flex w-full items-center justify-between gap-4 py-2.5 text-left" onClick={() => onChange(!checked)}>
       <span>
-        <span className="block text-[16px] font-bold text-slate-50">{label}</span>
-        {desc && <span className="block text-[13px] font-semibold text-slate-400">{desc}</span>}
+        <span className="block text-[16px] font-semibold text-slate-50">{label}</span>
+        {desc && <span className="block text-[13px] font-medium text-slate-400">{desc}</span>}
       </span>
       <span onClick={(e) => e.stopPropagation()}>
         <Switch checked={checked} onChange={onChange} label={typeof label === 'string' ? label : undefined} />
@@ -278,7 +278,7 @@ export function IconTile({ icon, color, size = 36 }: { icon: IconName; color: st
   return (
     <span
       className="flex shrink-0 items-center justify-center text-white"
-      style={{ background: color, width: size, height: size, borderRadius: size * 0.34, boxShadow: `inset 0 -${Math.max(2, Math.round(size / 14))}px 0 rgba(27,21,51,0.22)` }}
+      style={{ background: color, width: size, height: size, borderRadius: size * 0.34, boxShadow: `inset 0 -${Math.max(2, Math.round(size / 14))}px 0 rgba(23, 24, 28,0.22)` }}
     >
       <Icon name={icon} size={Math.round(size * 0.56)} strokeWidth={2.4} />
     </span>
@@ -320,13 +320,13 @@ export function ListRow({
     >
       {icon && color && <IconTile icon={icon} color={color} />}
       <span className="min-w-0 flex-1">
-        <span className="block text-[16px] font-bold leading-snug text-slate-50">{title}</span>
-        {sub && <span className="block text-[13px] font-semibold leading-snug text-slate-400">{sub}</span>}
+        <span className="block text-[16px] font-semibold leading-snug text-slate-50">{title}</span>
+        {sub && <span className="block text-[13px] font-medium leading-snug text-slate-400">{sub}</span>}
       </span>
-      {value != null && <span className="shrink-0 text-[16px] font-bold text-slate-400">{value}</span>}
+      {value != null && <span className="shrink-0 text-[16px] font-semibold text-slate-400">{value}</span>}
       {children}
       {chevron && <Icon name="chevronRight" size={18} strokeWidth={3} className="shrink-0 text-slate-600" />}
-      {!last && <span className={`absolute bottom-0 right-0 h-[2px] bg-sep ${icon ? 'left-[62px]' : 'left-3.5'}`} />}
+      {!last && <span className={`absolute bottom-0 right-0 h-px bg-sep ${icon ? 'left-[62px]' : 'left-3.5'}`} />}
     </Tag>
   );
 }
@@ -334,9 +334,9 @@ export function ListRow({
 export function Stat({ label, value, sub, accent = 'text-slate-50' }: { label: string; value: ReactNode; sub?: ReactNode; accent?: string }) {
   return (
     <div className="card px-3.5 py-3">
-      <div className="text-[13px] font-extrabold text-slate-400">{label}</div>
+      <div className="text-[13px] font-semibold text-slate-400">{label}</div>
       <div className={`stamp mt-0.5 text-[22px] leading-tight ${accent}`}>{value}</div>
-      {sub && <div className="mt-0.5 truncate text-[12px] font-semibold text-slate-500">{sub}</div>}
+      {sub && <div className="mt-0.5 truncate text-[12px] font-medium text-slate-500">{sub}</div>}
     </div>
   );
 }
@@ -344,11 +344,11 @@ export function Stat({ label, value, sub, accent = 'text-slate-50' }: { label: s
 export function Empty({ icon, title, children }: { icon: IconName; title: string; children?: ReactNode }) {
   return (
     <div className="card flex flex-col items-center px-6 py-10 text-center">
-      <div className="mb-3 rounded-[22px] bg-[var(--tint-soft)] p-4 text-brass-500">
+      <div className="mb-3 rounded-[14px] bg-[var(--tint-soft)] p-4 text-brass-500">
         <Icon name={icon} size={34} strokeWidth={2.2} />
       </div>
-      <div className="font-display text-[20px] font-semibold text-slate-50">{title}</div>
-      {children && <div className="mt-1 text-[15px] font-semibold text-slate-400">{children}</div>}
+      <div className="font-display text-[20px] font-medium text-slate-50">{title}</div>
+      {children && <div className="mt-1 text-[15px] font-medium text-slate-400">{children}</div>}
     </div>
   );
 }
@@ -359,14 +359,14 @@ export function PageHeader({ title, subtitle, right }: { title: ReactNode; subti
     <div className="mb-4 flex items-end justify-between gap-3 px-1">
       <div className="min-w-0">
         <div className="inline-block max-w-full">
-          <h1 className="font-display text-[32px] font-bold leading-[1.05] text-slate-50">{title}</h1>
+          <h1 className="font-display text-[32px] font-semibold leading-[1.05] text-slate-50">{title}</h1>
           {/* drafting-style dimension line under the title */}
           <div className="dimline" aria-hidden="true">
             <svg className="absolute left-0 top-[2px]" width="8" height="9" viewBox="0 0 8 9"><path d="M0 4.5L8 0V9Z" fill="currentColor" /></svg>
             <svg className="absolute right-0 top-[2px]" width="8" height="9" viewBox="0 0 8 9"><path d="M8 4.5L0 0V9Z" fill="currentColor" /></svg>
           </div>
         </div>
-        {subtitle && <p className="mt-1 text-[15px] font-semibold text-slate-400">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-[15px] font-medium text-slate-400">{subtitle}</p>}
       </div>
       {right}
     </div>
@@ -377,7 +377,7 @@ export function ProgressBar({ value, max = 1, color = 'bg-brass-500' }: { value:
   const pct = Math.max(0, Math.min(100, (value / Math.max(1e-9, max)) * 100));
   return (
     <div className="h-3 w-full overflow-hidden rounded-full bg-fill-strong">
-      <motion.div className={`h-full rounded-full shadow-[inset_0_-3px_0_rgba(27,21,51,0.18)] ${color}`} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6 }} />
+      <motion.div className={`h-full rounded-full shadow-[inset_0_-1px_0_rgba(23,24,28,0.18)] ${color}`} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6 }} />
     </div>
   );
 }
@@ -438,8 +438,8 @@ export function SelectRow({
   return (
     <label className="relative flex min-h-[56px] w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 transition active:bg-fill">
       <IconTile icon={icon} color={color} />
-      <span className="shrink-0 text-[16px] font-bold text-slate-50">{title}</span>
-      <span className="min-w-0 flex-1 truncate text-right text-[16px] font-bold text-brass-500">{current}</span>
+      <span className="shrink-0 text-[16px] font-semibold text-slate-50">{title}</span>
+      <span className="min-w-0 flex-1 truncate text-right text-[16px] font-semibold text-brass-500">{current}</span>
       <Icon name="chevronDown" size={16} strokeWidth={3} className="shrink-0 text-slate-600" />
       <select aria-label={title} className="absolute inset-0 cursor-pointer opacity-0" value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{placeholder}</option>
@@ -449,7 +449,7 @@ export function SelectRow({
           </option>
         ))}
       </select>
-      {!last && <span className="absolute bottom-0 left-[62px] right-0 h-[2px] bg-sep" />}
+      {!last && <span className="absolute bottom-0 left-[62px] right-0 h-px bg-sep" />}
     </label>
   );
 }
@@ -460,7 +460,7 @@ export function BackButton({ label, onClick }: { label: string; onClick: () => v
     <button
       type="button"
       onClick={onClick}
-      className="press mb-3 inline-flex items-center gap-0.5 rounded-full border-2 border-edge bg-card py-1 pl-1.5 pr-3.5 text-[15px] font-extrabold text-brass-500 shadow-[0_3px_0_var(--color-edge)]"
+      className="press mb-3 inline-flex items-center gap-0.5 rounded-full border border-edge bg-card py-1 pl-1.5 pr-3.5 text-[15px] font-semibold text-brass-500 shadow-[0_1px_0_var(--color-edge)]"
     >
       <Icon name="chevronLeft" size={20} strokeWidth={3} /> {label}
     </button>

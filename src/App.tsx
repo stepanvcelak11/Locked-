@@ -28,7 +28,7 @@ function Loading() {
       {[0, 1, 2, 3].map((i) => (
         <span
           key={i}
-          className="loading-pin h-9 w-3.5 rounded-[5px] bg-brass-500 shadow-[0_3px_0_var(--tint-shade)]"
+          className="loading-pin h-9 w-3.5 rounded-[5px] bg-brass-500 shadow-[0_1px_0_var(--tint-shade)]"
           style={{ animationDelay: `${i * 0.12}s` }}
         />
       ))}
@@ -65,12 +65,8 @@ function Screens() {
   return (
     <>
     {wash && (
-      /* soft wash of the section colour behind the large title */
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-80 overflow-hidden">
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--tint) 20%, transparent), transparent)' }} />
-        <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full" style={{ background: 'color-mix(in srgb, var(--tint) 22%, transparent)' }} />
-        <div className="absolute -right-4 top-24 h-16 w-16 rounded-full" style={{ background: 'color-mix(in srgb, var(--tint) 14%, transparent)' }} />
-      </div>
+      /* a faint wash of the section colour behind the large title */
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-64" style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--tint) 7%, transparent), transparent)' }} />
     )}
     {/* the desk is never unmounted: flying into an object and back costs no rebuild */}
     <WorkbenchPage tab={tab} />

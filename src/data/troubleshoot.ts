@@ -25,7 +25,7 @@ export const PROBLEMS: Problem[] = [
     title: 'Vypadá to nastavené, ale neotočí se',
     short: 'Hlavně u průhledných zámků',
     icon: 'eye',
-    color: '#FF3B30',
+    color: '#d24545',
     anim: 'overset',
     causes: [
       'Jedno stavítko je přemačknuté: zvedl jsi ho o kousek moc a zlaté spodní stavítko teď trčí přes hranici bubínku. Nejčastěji to bývá zadní stavítko.',
@@ -48,7 +48,7 @@ export const PROBLEMS: Problem[] = [
     title: 'Nevím, na co se v průhledném zámku dívat',
     short: 'Špičky vs. mezery',
     icon: 'search',
-    color: '#5856D6',
+    color: '#5a5fd0',
     anim: 'gaps',
     causes: ['Spodní (zlatá) stavítka mají každé jinou délku – podle toho se liší zuby na klíči. Když jsou správně, jejich špičky nejsou v jedné řadě.'],
     steps: [
@@ -63,7 +63,7 @@ export const PROBLEMS: Problem[] = [
     title: 'Stavítka mi padají zpátky',
     short: 'Nastavené se ztratí, když jdu na další',
     icon: 'arrowUp',
-    color: '#FF9500',
+    color: '#d9791f',
     anim: 'drop',
     causes: [
       'Když přesouváš planžetu, nevědomky povolíš napínák.',
@@ -82,7 +82,7 @@ export const PROBLEMS: Problem[] = [
     title: 'Všechna stavítka jsou tuhá',
     short: 'Nic se nedá zvednout',
     icon: 'lock',
-    color: '#AF52DE',
+    color: '#7a55d0',
     anim: 'tension',
     causes: ['Moc velké napětí – zaseknou se všechna stavítka najednou a žádné nejde zvednout.', 'Některé stavítko je přemačknuté a drží bubínek.'],
     steps: [
@@ -97,7 +97,7 @@ export const PROBLEMS: Problem[] = [
     title: 'Všechno pruží, nic není tuhé',
     short: 'Nenajdu tuhé stavítko',
     icon: 'zap',
-    color: '#34C759',
+    color: '#2e9a5a',
     art: 'binding',
     causes: [
       'Napětí je moc slabé.',
@@ -111,7 +111,7 @@ export const PROBLEMS: Problem[] = [
     title: 'Bubínek se pootočil víc, ale neotevřelo se',
     short: 'Falešné otevření (false set)',
     icon: 'rotate',
-    color: '#FF2D55',
+    color: '#cc4f78',
     art: 'falseset',
     causes: ['V zámku je bezpečnostní stavítko, nejčastěji spool. Je to vlastně dobrá zpráva: většina stavítek už je nastavená.'],
     steps: [
@@ -128,7 +128,7 @@ export const PROBLEMS: Problem[] = [
     title: 'Hrábě nic nedělají',
     short: 'Zasouvám a vysouvám a nic',
     icon: 'sliders',
-    color: '#30B0C7',
+    color: '#2a92c4',
     art: 'raking',
     causes: [
       'Moc velké napětí – u hrábí musí být ještě lehčí než s hákem.',
@@ -147,7 +147,7 @@ export const PROBLEMS: Problem[] = [
     title: 'Nedosáhnu na zadní stavítko',
     short: 'Zvedám i ta přední',
     icon: 'pick',
-    color: '#007AFF',
+    color: '#3a62c9',
     art: 'order',
     causes: ['Dřík planžety se opírá o přední stavítka a zvedá je spolu se zadním.', 'Hák je na vysoké zadní stavítko moc krátký.'],
     steps: [
@@ -189,7 +189,7 @@ export const PROBLEMS: Problem[] = [
     title: 'Otevřelo se, ale nevím jak',
     short: 'Náhoda, nebo dovednost?',
     icon: 'help',
-    color: '#FFCC00',
+    color: '#d9a21a',
     causes: ['Běžné hlavně při hrabání nebo u levných zámků s velkými vůlemi.'],
     steps: [
       'Zavři zámek a zkus to znovu úplně stejně.',

@@ -102,7 +102,7 @@ export function SimulatorPanel() {
         <div className="card mb-3 flex items-center gap-3 p-3">
           <IconTile icon={drill.icon} color={IOS.blue} size={36} />
           <div className="flex-1">
-            <div className="text-[15px] font-semibold text-slate-50">Dril: {drill.title}</div>
+            <div className="text-[15px] font-medium text-slate-50">Dril: {drill.title}</div>
             <div className="text-xs text-slate-400">{drill.description}</div>
           </div>
           <button className="text-steel-400" onClick={() => setDrillId(undefined)} aria-label="Zrušit dril">
@@ -131,8 +131,8 @@ export function SimulatorPanel() {
       <div className="card mt-3 p-3.5">
         <button className="flex w-full items-center justify-between text-left" onClick={() => setShowConfig((v) => !v)}>
           <span>
-            <span className="block text-[16px] font-semibold text-slate-50">Upravit zámek</span>
-            <span className="block text-[13px] font-semibold text-slate-400">
+            <span className="block text-[16px] font-medium text-slate-50">Upravit zámek</span>
+            <span className="block text-[13px] font-medium text-slate-400">
               {custom ? (custom.label ?? 'Vlastní zámek') : `${pins} stavítek · ${spools}× spool · ${serrated}× serrated`}
             </span>
           </span>
@@ -149,7 +149,7 @@ export function SimulatorPanel() {
         </div>
         {custom ? (
           <div className="rounded-xl bg-well p-3 text-sm">
-            <div className="font-semibold text-slate-100">{custom.label ?? 'Vlastní zámek'}</div>
+            <div className="font-medium text-slate-100">{custom.label ?? 'Vlastní zámek'}</div>
             <div className="mt-1 text-xs text-slate-400">
               {custom.pins} stavítek · {custom.pinTypes.filter((t) => t === 'spool').length}× spool · {custom.pinTypes.filter((t) => t === 'serrated').length}× serrated
             </div>
@@ -199,12 +199,12 @@ export function SimulatorPanel() {
         onClick={() => navigate('library', { library: 'help' })}
         className="card mt-3 flex w-full items-center gap-3 p-3.5 text-left transition active:opacity-70"
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FF3B30] text-white">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#d24545] text-white">
           <Icon name="help" size={18} />
         </span>
         <span className="flex-1">
-          <span className="block text-[15px] font-semibold text-slate-50">Nejde to?</span>
-          <span className="block text-[13px] font-semibold text-slate-400">Vypadá nastavené a neotočí se, stavítka padají…</span>
+          <span className="block text-[15px] font-medium text-slate-50">Nejde to?</span>
+          <span className="block text-[13px] font-medium text-slate-400">Vypadá nastavené a neotočí se, stavítka padají…</span>
         </span>
         <Icon name="chevronRight" size={16} strokeWidth={2.6} className="text-slate-600" />
       </button>
@@ -221,7 +221,7 @@ function Counter({ label, value, max, onChange, color }: { label: string; value:
         <button className="h-8 w-8 rounded-lg border border-sep text-lg leading-none text-slate-300 disabled:opacity-30" disabled={value <= 0} onClick={() => onChange(value - 1)}>
           −
         </button>
-        <span className="font-mono text-lg font-semibold" style={{ color }}>
+        <span className="font-mono text-lg font-medium" style={{ color }}>
           {value}
         </span>
         <button className="h-8 w-8 rounded-lg border border-sep text-lg leading-none text-slate-300 disabled:opacity-30" disabled={value >= max} onClick={() => onChange(value + 1)}>
@@ -236,7 +236,7 @@ function Legend() {
   const [open, setOpen] = useState(false);
   return (
     <div className="card mt-3 p-3.5">
-      <button className="flex w-full items-center justify-between text-sm font-semibold text-slate-200" onClick={() => setOpen((v) => !v)}>
+      <button className="flex w-full items-center justify-between text-sm font-medium text-slate-200" onClick={() => setOpen((v) => !v)}>
         <span className="inline-flex items-center gap-2">
           <Icon name="info" size={16} className="text-azure-400" /> Jak číst simulátor
         </span>

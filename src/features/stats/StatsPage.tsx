@@ -14,8 +14,8 @@ import { TECHNIQUES, beltOf } from '../../data/labels';
 import type { Belt, SolveRecord, ToolProfile } from '../../types';
 
 /* Chart palette – validated (dataviz validator) on the white card (light) and #1C1C1E (dark):
-   iOS blue #007AFF / deep orange #D27000 pass lightness band, chroma, CVD (ΔE 32) and 3:1 contrast in both. */
-const C_SINGLE = '#007AFF';
+   iOS blue #3a62c9 / deep orange #D27000 pass lightness band, chroma, CVD (ΔE 32) and 3:1 contrast in both. */
+const C_SINGLE = '#3a62c9';
 const C_AVG = '#D27000';
 const GRID = 'rgba(120,120,128,0.2)';
 const AXIS = '#8E8E93';
@@ -39,13 +39,13 @@ function TimeTooltip({ active, payload }: { active?: boolean; payload?: { payloa
       <div className="flex items-center gap-2">
         <span className="h-2.5 w-2.5 rounded-full" style={{ background: C_SINGLE }} />
         <span className="text-slate-300">Čas</span>
-        <span className="ml-auto pl-4 font-mono font-bold text-slate-50">{p.single === null ? 'DNF' : formatTime(p.single)}</span>
+        <span className="ml-auto pl-4 font-mono font-semibold text-slate-50">{p.single === null ? 'DNF' : formatTime(p.single)}</span>
       </div>
       {p.ao5 !== null && (
         <div className="flex items-center gap-2">
           <span className="h-[3px] w-3 rounded-full" style={{ background: C_AVG }} />
           <span className="text-slate-300">Průměr z 5</span>
-          <span className="ml-auto pl-4 font-mono font-bold text-slate-50">{formatTime(p.ao5)}</span>
+          <span className="ml-auto pl-4 font-mono font-semibold text-slate-50">{formatTime(p.ao5)}</span>
         </div>
       )}
       {p.note && <div className="mt-1 max-w-[190px] text-slate-400">Poznámka: {p.note}</div>}
@@ -295,14 +295,14 @@ export function StatsPage() {
             <circle cx="132" cy="14" r="9" fill="var(--color-brass-400)" opacity="0.25" />
             <path d="M128 14l3 3 6-6" stroke="var(--color-brass-500)" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <div className="font-display text-xl font-semibold text-slate-50">Tady bude vidět tvůj pokrok</div>
+          <div className="font-display text-xl font-medium text-slate-50">Tady bude vidět tvůj pokrok</div>
           <p className="mt-1.5 max-w-xs text-sm text-slate-400">
             Zatím jsi nic neměřil. Jakmile otevřeš první zámek se stopkami nebo zahraješ hru, začnou se tu objevovat tvoje rekordy, průměry a série.
           </p>
           <Button variant="brass" icon="timer" className="mt-5" onClick={() => navigate('timer')}>
             Změřit první otevření
           </Button>
-          <button className="mt-3 text-sm font-bold text-slate-400 hover:text-slate-200" onClick={() => navigate('arcade')}>
+          <button className="mt-3 text-sm font-semibold text-slate-400 hover:text-slate-200" onClick={() => navigate('arcade')}>
             nebo si zahraj v simulátoru
           </button>
         </Card>
@@ -331,8 +331,8 @@ export function StatsPage() {
       {/* Summary – Apple Fitness style rings */}
       <Card className="p-4">
         <div className="flex items-center justify-between">
-          <span className="font-display text-[22px] font-semibold text-slate-50">Tento týden</span>
-          <span className="text-[13px] font-bold text-slate-400">
+          <span className="font-display text-[22px] font-medium text-slate-50">Tento týden</span>
+          <span className="text-[13px] font-semibold text-slate-400">
             celkem {all.solved}/{all.count} otevřeno
           </span>
         </div>
@@ -383,7 +383,7 @@ export function StatsPage() {
           )}
         </div>
       )}
-      <p className="mb-3 px-1 text-[13px] font-semibold leading-snug text-slate-400">
+      <p className="mb-3 px-1 text-[13px] font-medium leading-snug text-slate-400">
         {recEntry ? (
           <>
             Rekordy jen pro <b className="text-slate-200">{lockName(recEntry.lock.id)}</b> ({beltWord(recEntry.lock.belt)} · {recEntry.solves.length}{' '}
@@ -472,11 +472,11 @@ export function StatsPage() {
                 <p className="text-[0.95rem] leading-snug text-slate-300">
                   {firstVsLast.pct >= 0 ? (
                     <>
-                      {progressLock ? 'Na tomhle zámku jsi' : 'Celkově jsi'} <b className="font-display text-lg font-semibold text-emerald-300">o {firstVsLast.pct} % rychlejší</b> než na začátku.
+                      {progressLock ? 'Na tomhle zámku jsi' : 'Celkově jsi'} <b className="font-display text-lg font-medium text-emerald-300">o {firstVsLast.pct} % rychlejší</b> než na začátku.
                     </>
                   ) : (
                     <>
-                      Poslední pokusy jsou <b className="font-display text-lg font-semibold text-rose-300">o {Math.abs(firstVsLast.pct)} % pomalejší</b>. Zkus lehčí napětí.
+                      Poslední pokusy jsou <b className="font-display text-lg font-medium text-rose-300">o {Math.abs(firstVsLast.pct)} % pomalejší</b>. Zkus lehčí napětí.
                     </>
                   )}
                   <span className="block text-xs text-slate-500">
@@ -518,7 +518,7 @@ export function StatsPage() {
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
-            <button className="mt-2 text-xs font-bold text-brass-400" onClick={() => setShowTable((v) => !v)}>
+            <button className="mt-2 text-xs font-semibold text-brass-400" onClick={() => setShowTable((v) => !v)}>
               {showTable ? 'Skrýt tabulku' : 'Zobrazit jako tabulku'}
             </button>
             {showTable && (
@@ -526,10 +526,10 @@ export function StatsPage() {
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 bg-ink-900 text-slate-500">
                     <tr>
-                      <th className="px-3 py-2 text-left font-semibold">#</th>
-                      <th className="px-3 py-2 text-left font-semibold">Datum</th>
-                      <th className="px-3 py-2 text-right font-semibold">Čas</th>
-                      <th className="px-3 py-2 text-right font-semibold">Průměr z 5</th>
+                      <th className="px-3 py-2 text-left font-medium">#</th>
+                      <th className="px-3 py-2 text-left font-medium">Datum</th>
+                      <th className="px-3 py-2 text-right font-medium">Čas</th>
+                      <th className="px-3 py-2 text-right font-medium">Průměr z 5</th>
                     </tr>
                   </thead>
                   <tbody className="font-mono">
@@ -537,7 +537,7 @@ export function StatsPage() {
                       <tr key={p.idx} className="border-t border-sep">
                         <td className="px-3 py-1.5 text-slate-500">{p.idx}</td>
                         <td className="px-3 py-1.5 text-slate-400">{formatDate(p.date, false)}</td>
-                        <td className="px-3 py-1.5 text-right font-bold">{p.single === null ? 'DNF' : formatTime(p.single)}</td>
+                        <td className="px-3 py-1.5 text-right font-semibold">{p.single === null ? 'DNF' : formatTime(p.single)}</td>
                         <td className="px-3 py-1.5 text-right text-slate-400">{formatTime(p.ao5)}</td>
                       </tr>
                     ))}
@@ -597,7 +597,7 @@ export function StatsPage() {
             {tech.map((t) => (
               <div key={t.name}>
                 <div className="flex items-baseline justify-between text-sm">
-                  <span className="font-bold text-slate-100">{t.name}</span>
+                  <span className="font-semibold text-slate-100">{t.name}</span>
                   <span className="text-xs text-slate-400">
                     <b className="font-mono text-slate-200">{t.count}×</b> · průměr {formatTime(t.avg)}
                   </span>
@@ -632,8 +632,8 @@ export function StatsPage() {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-sm font-bold text-slate-100">{t.name}</span>
-                  <span className="shrink-0 font-mono text-sm font-extrabold text-slate-200">{t.count}×</span>
+                  <span className="truncate text-sm font-semibold text-slate-100">{t.name}</span>
+                  <span className="shrink-0 font-mono text-sm font-semibold text-slate-200">{t.count}×</span>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-fill">
                   <motion.div
@@ -659,7 +659,7 @@ export function StatsPage() {
           {combos.slice(0, showAllCombos ? 8 : 3).map((c, i) => (
             <Card key={`${c.pick}|${c.tension}`} className="flex items-center gap-3 px-4 py-3">
               <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-base font-semibold"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-base font-medium"
                 style={
                   i === 0
                     ? { background: 'linear-gradient(135deg,#ffd27a,#f0962c)', color: '#2a1a05' }
@@ -673,10 +673,10 @@ export function StatsPage() {
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-bold text-slate-100">
+                <div className="text-sm font-semibold text-slate-100">
                   {toolName(c.pick)} <span className="font-normal text-slate-500">s</span> {toolName(c.tension)}
                 </div>
-                <div className={`text-xs font-semibold ${c.index < 1 ? 'text-emerald-300' : 'text-slate-400'}`}>{relWords(c.index)}</div>
+                <div className={`text-xs font-medium ${c.index < 1 ? 'text-emerald-300' : 'text-slate-400'}`}>{relWords(c.index)}</div>
                 <div className="text-[11px] text-slate-500">
                   {c.times.length}× · průměr {formatTime(c.mean)} · nejlépe {formatTime(c.best)}
                   {c.dnf ? ` · ${c.dnf}× nedokončeno` : ''}
@@ -685,7 +685,7 @@ export function StatsPage() {
             </Card>
           ))}
           {combos.length > 3 && (
-            <button className="w-full py-1 text-xs font-bold text-brass-400" onClick={() => setShowAllCombos((v) => !v)}>
+            <button className="w-full py-1 text-xs font-semibold text-brass-400" onClick={() => setShowAllCombos((v) => !v)}>
               {showAllCombos ? 'Zobrazit méně' : `Zobrazit další (${Math.min(8, combos.length) - 3})`}
             </button>
           )}
@@ -741,7 +741,7 @@ function KeyRail({ tags }: { tags: Tag[] }) {
     <div className="space-y-4 pt-1">
       {rows.map((row, r) => (
         <div key={r} className="relative">
-          <div className="absolute inset-x-2 top-[3px] h-[7px] rounded-full bg-gradient-to-b from-[#e9edf3] via-[#b8c0cd] to-[#7d8594] shadow-[0_2px_0_rgba(27,21,51,0.2)]" />
+          <div className="absolute inset-x-2 top-[3px] h-[7px] rounded-full bg-gradient-to-b from-[#e9edf3] via-[#b8c0cd] to-[#7d8594] shadow-[0_1px_0_rgba(23,24,28,0.2)]" />
           <div className="grid grid-cols-2 gap-3 px-1">
             {row.map((t, k) => (
               <KeyTag key={t.label} tag={t} swing={(r * 2 + k) % 2 ? 1 : -1} />
@@ -758,22 +758,22 @@ function KeyTag({ tag: t, swing }: { tag: Tag; swing: number }) {
     // swings once on its ring and settles (CSS, compositor-only)
     <div className={`hang relative flex flex-col items-center pt-0.5 ${swing > 0 ? '' : 'hang-l'}`} style={{ transformOrigin: '50% 6px' }}>
       {/* split ring round the rail */}
-      <span className="relative z-10 h-6 w-6 rounded-full border-[3.5px] border-[#9aa2b1] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]" />
+      <span className="relative z-10 h-6 w-6 rounded-full border-2 border-[#9aa2b1] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]" />
       <div
-        className="relative -mt-2 w-full rounded-[16px] rounded-t-[34px] border-2 px-3 pb-3 pt-6 text-center"
+        className="relative -mt-2 w-full rounded-[10px] rounded-t-[18px] border px-3 pb-3 pt-6 text-center"
         style={{
-          background: `linear-gradient(170deg, color-mix(in srgb, ${t.color} 22%, var(--color-card)), color-mix(in srgb, ${t.color} 10%, var(--color-card)))`,
-          borderColor: `color-mix(in srgb, ${t.color} 45%, var(--color-edge))`,
-          boxShadow: `0 4px 0 color-mix(in srgb, ${t.color} 45%, var(--color-edge))`,
+          background: 'var(--color-card)',
+          borderColor: 'var(--color-edge)',
+          boxShadow: `inset 0 3px 0 ${t.color}, 0 1px 2px rgba(23, 24, 28, 0.06)`,
         }}
       >
         {/* punched hole */}
-        <span className="absolute left-1/2 top-1.5 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-ink-950 shadow-[inset_0_2px_2px_rgba(27,21,51,0.35)]" />
-        <span className="inline-flex items-center gap-1 text-[12px] font-extrabold uppercase tracking-wider" style={{ color: t.color }}>
+        <span className="absolute left-1/2 top-1.5 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-ink-950 shadow-[inset_0_2px_2px_rgba(23,24,28,0.35)]" />
+        <span className="inline-flex items-center gap-1 text-[12px] font-semibold uppercase tracking-wider" style={{ color: t.color }}>
           <Icon name={t.icon} size={13} strokeWidth={2.8} /> {t.label}
         </span>
         <div className="stamp mt-0.5 text-[24px] leading-tight text-slate-50">{t.value}</div>
-        <div className="flex items-center justify-center gap-1 text-[11px] font-bold text-slate-400">
+        <div className="flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-400">
           {t.belt && <span className="h-2 w-2 shrink-0 rounded-full ring-1 ring-sep" style={{ background: beltOf(t.belt).color }} title={`${beltOf(t.belt).label} pás`} />}
           <span className="truncate">{t.sub}</span>
         </div>
@@ -785,12 +785,12 @@ function KeyTag({ tag: t, swing }: { tag: Tag; swing: number }) {
 function RingLegend({ color, label, value, sub }: { color: string; label: string; value: string; sub: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-[13px] font-extrabold" style={{ color }}>
+      <div className="text-[13px] font-semibold" style={{ color }}>
         {label}
       </div>
       <div className="flex items-baseline gap-1.5">
-        <span className="font-mono text-[21px] font-black leading-tight text-slate-50">{value}</span>
-        <span className="truncate text-[13px] font-semibold text-slate-400">{sub}</span>
+        <span className="font-mono text-[21px] font-bold leading-tight text-slate-50">{value}</span>
+        <span className="truncate text-[13px] font-medium text-slate-400">{sub}</span>
       </div>
     </div>
   );
@@ -802,8 +802,8 @@ function LockChip({ active, belt, onClick, children }: { active: boolean; belt?:
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`press mb-1 flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 px-3.5 py-1.5 text-[14px] font-extrabold ${
-        active ? 'border-transparent bg-brass-500 text-white shadow-[0_3px_0_var(--tint-shade)]' : 'border-edge bg-card text-slate-300 shadow-[0_3px_0_var(--color-edge)]'
+      className={`press mb-1 flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[14px] font-semibold ${
+        active ? 'border-transparent bg-slate-50 text-ink-950' : 'border-edge bg-card text-slate-300'
       }`}
     >
       {belt && <span className="h-2.5 w-2.5 rounded-full ring-1 ring-sep" style={{ background: beltOf(belt).color }} />}
@@ -831,7 +831,7 @@ function LockGroup<T extends Ranked>({
     <ListGroup>
       <div className="flex items-center gap-3 px-4 pb-1 pt-3">
         <IconTile icon={tone === 'comfort' ? 'check' : 'target'} color={tone === 'comfort' ? IOS.green : IOS.red} />
-        <span className="font-display text-[19px] font-semibold text-slate-50">{title}</span>
+        <span className="font-display text-[19px] font-medium text-slate-50">{title}</span>
       </div>
       {items.length ? (
         items.map((r, i) => {
@@ -840,20 +840,20 @@ function LockGroup<T extends Ranked>({
             <div key={r.lock.id} className="relative flex items-center gap-3 py-2.5 pl-[58px] pr-4">
               <span className="absolute left-[25px] h-3 w-3 rounded-full ring-1 ring-sep" style={{ background: b.color }} title={`${b.label} pás`} />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[16px] font-bold text-slate-50">
+                <div className="truncate text-[16px] font-semibold text-slate-50">
                   {r.lock.brand} {r.lock.name}
                 </div>
-                <div className="text-[13px] font-semibold text-slate-400">
+                <div className="text-[13px] font-medium text-slate-400">
                   {metric(r)} · {r.solves.length} {plural(r.solves.length, 'pokus', 'pokusy', 'pokusů')}
                 </div>
               </div>
               {action?.(r)}
-              {i < items.length - 1 && <span className="absolute bottom-0 left-[58px] right-0 h-[2px] bg-sep" />}
+              {i < items.length - 1 && <span className="absolute bottom-0 left-[58px] right-0 h-px bg-sep" />}
             </div>
           );
         })
       ) : (
-        <p className="px-4 pb-3 pl-[58px] text-[15px] font-semibold text-slate-400">Zatím bez dat.</p>
+        <p className="px-4 pb-3 pl-[58px] text-[15px] font-medium text-slate-400">Zatím bez dat.</p>
       )}
     </ListGroup>
   );
