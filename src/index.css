@@ -1,6 +1,20 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/nunito/wght.css';
 @import '@fontsource-variable/fredoka/wght.css';
+@import '@fontsource-variable/caveat/wght.css';
+
+/* wide = tablet, desktop, or a phone turned sideways; short = phone in landscape */
+@custom-variant wide {
+  @media (min-width: 768px) {
+    @slot;
+  }
+  @media (orientation: landscape) and (min-width: 600px) and (max-width: 767.98px) {
+    @slot;
+  }
+}
+@custom-variant short (@media (orientation: landscape) and (max-height: 540px));
+/* roomy = tall tablet in portrait: the desk grows to fill the screen */
+@custom-variant roomy (@media (min-width: 768px) and (min-height: 960px));
 
 /*
  * Playful "chunky" design tokens: rounded type, solid edges and 3D lips.
@@ -71,6 +85,7 @@
   --font-sans: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
   --font-display: 'Fredoka Variable', 'Fredoka', 'Nunito Variable', system-ui, sans-serif;
+  --font-hand: 'Caveat Variable', 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
 }
 
 :root[data-theme='dark'] {
@@ -196,6 +211,15 @@
   --grid-line: color-mix(in srgb, var(--tint) 7%, transparent);
   --grid-major: color-mix(in srgb, var(--tint) 12%, transparent);
   --stamp-hi: rgba(255, 255, 255, 0.6);
+  --wood-1: #e8b676;
+  --wood-2: #d79a55;
+  --wood-grain: rgba(120, 70, 20, 0.13);
+  --wood-edge: #b4783a;
+  --mat: #1f8a5b;
+  --mat-line: rgba(255, 255, 255, 0.16);
+  --paper: #fffdf6;
+  --paper-line: rgba(74, 92, 255, 0.16);
+  --lamp-glow: transparent;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -206,6 +230,15 @@
   --peg-edge: #2a2119;
   --grid-line: color-mix(in srgb, var(--tint) 6%, transparent);
   --grid-major: color-mix(in srgb, var(--tint) 11%, transparent);
+  --wood-1: #6b4a30;
+  --wood-2: #573a24;
+  --wood-grain: rgba(0, 0, 0, 0.18);
+  --wood-edge: #3a2616;
+  --mat: #166544;
+  --mat-line: rgba(255, 255, 255, 0.12);
+  --paper: #f6f0de;
+  --paper-line: rgba(74, 92, 255, 0.2);
+  --lamp-glow: rgba(255, 196, 92, 0.28);
   --stamp-hi: rgba(0, 0, 0, 0.45);
 }
 @media (prefers-color-scheme: dark) {
@@ -216,6 +249,15 @@
   --peg-edge: #2a2119;
   --grid-line: color-mix(in srgb, var(--tint) 6%, transparent);
   --grid-major: color-mix(in srgb, var(--tint) 11%, transparent);
+  --wood-1: #6b4a30;
+  --wood-2: #573a24;
+  --wood-grain: rgba(0, 0, 0, 0.18);
+  --wood-edge: #3a2616;
+  --mat: #166544;
+  --mat-line: rgba(255, 255, 255, 0.12);
+  --paper: #f6f0de;
+  --paper-line: rgba(74, 92, 255, 0.2);
+  --lamp-glow: rgba(255, 196, 92, 0.28);
   --stamp-hi: rgba(0, 0, 0, 0.45);
   }
 }
@@ -443,5 +485,105 @@ select.field {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ───────────── Dílna (workbench) materials ───────────── */
+.font-hand {
+  font-family: var(--font-hand);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+/* desk top: warm planks with grain */
+.wood {
+  background-color: var(--wood-2);
+  background-image:
+    radial-gradient(120% 60% at 30% 0%, var(--lamp-glow), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 118px, rgba(0, 0, 0, 0.12) 118px 120px),
+    repeating-linear-gradient(176deg, var(--wood-grain) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(183deg, var(--wood-grain) 0 2px, transparent 2px 23px),
+    linear-gradient(180deg, var(--wood-1), var(--wood-2));
+  border: 2px solid var(--wood-edge);
+  box-shadow: 0 6px 0 var(--wood-edge);
+}
+/* the shelf plank under the trophies */
+.plank {
+  background: linear-gradient(180deg, var(--wood-1), var(--wood-2));
+  border: 2px solid var(--wood-edge);
+  box-shadow: 0 4px 0 var(--wood-edge);
+}
+/* self-healing cutting mat */
+.mat {
+  background-color: var(--mat);
+  background-image:
+    linear-gradient(var(--mat-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+  border: 2px solid color-mix(in srgb, var(--mat) 70%, #000);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--mat) 60%, #000);
+}
+/* graph paper with a red margin, the notebook look */
+.paper {
+  /* paper stays paper in night mode: reset the ink colours to the light palette */
+  --color-slate-50: #1b1533;
+  --color-slate-100: #2a2345;
+  --color-slate-200: #3a3356;
+  --color-slate-300: #4e4769;
+  --color-slate-400: #6d6789;
+  --color-slate-500: #8a85a3;
+  --color-slate-600: #b1acc6;
+  --color-slate-700: #ccc8dc;
+  --color-slate-800: #dcd8e8;
+  --color-slate-900: #e9e6f2;
+  --color-slate-950: #f4f1fb;
+  --color-edge: #e5e0f1;
+  --color-card: #ffffff;
+  --color-well: #efebf8;
+  --color-fill: rgba(91, 74, 150, 0.08);
+  --color-fill-strong: rgba(91, 74, 150, 0.15);
+  --color-sep: #eeebf6;
+  color: #2a2345;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(90deg, transparent 26px, rgba(236, 45, 80, 0.55) 26px 28px, transparent 28px),
+    linear-gradient(var(--paper-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+  background-size: 100% 100%, 14px 14px, 14px 14px;
+}
+/* a strip of masking tape stuck across a corner */
+.tape {
+  position: absolute;
+  z-index: 2;
+  width: 74px;
+  height: 22px;
+  background: rgba(255, 226, 140, 0.75);
+  box-shadow: 0 1px 2px rgba(27, 21, 51, 0.15);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0 2px, #000 2px calc(100% - 2px), transparent calc(100% - 2px));
+  mask-image: linear-gradient(90deg, transparent 0 2px, #000 2px calc(100% - 2px), transparent calc(100% - 2px));
+  pointer-events: none;
+}
+.postit {
+  position: relative;
+  color: #3a2d00;
+  background: linear-gradient(180deg, #fff2a6, #ffe36e);
+  box-shadow: 0 10px 16px -10px rgba(27, 21, 51, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.06);
+}
+
+/* Návody: the whole section is a notebook – ruled paper with a red margin line */
+:root[data-section='library'] body {
+  --mx: max(7px, calc(50% - 24rem - 10px));
+  background-image:
+    linear-gradient(90deg, transparent var(--mx), rgba(236, 45, 80, 0.4) var(--mx) calc(var(--mx) + 2px), transparent calc(var(--mx) + 2px)),
+    linear-gradient(var(--grid-major) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 30px;
+}
+.desk-grid {
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: 'vise vise' 'book acryl' 'mat mat';
+  @variant wide {
+    grid-template-columns: 1fr 1.5fr 1fr;
+    grid-template-areas: 'book vise acryl' 'mat mat mat';
   }
 }

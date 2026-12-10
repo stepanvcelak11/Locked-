@@ -161,6 +161,8 @@ export interface Settings {
   simDifficulty: 'easy' | 'normal' | 'hard';
   showBindingHint: boolean;
   theme: 'light' | 'dark' | 'system';
+  /** soft pin click on every tap (default on) */
+  tapSounds?: boolean;
 }
 
 export interface TimerConfig {
@@ -200,4 +202,4 @@ export interface SimLockSpec {
   label?: string;
 }
 
-export type TabId = 'timer' | 'arcade' | 'library' | 'gear' | 'stats';
+export type TabId = 'home' | 'timer' | 'arcade' | 'library' | 'gear' | 'stats';

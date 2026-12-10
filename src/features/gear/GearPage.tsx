@@ -81,7 +81,7 @@ function LockVault() {
           <div key={g.belt.id}>
             <GroupLabel dot={g.belt.color}>{g.belt.label} pás</GroupLabel>
             {/* the collection hangs on a pegboard, like a collector's wall */}
-            <div className="pegboard grid grid-cols-3 gap-x-2 gap-y-3 rounded-[24px] border-2 border-[var(--peg-edge)] px-2 pb-3 pt-2 shadow-[0_3px_0_var(--peg-edge)]">
+            <div className="pegboard grid grid-cols-3 gap-x-2 wide:grid-cols-5 gap-y-3 rounded-[24px] border-2 border-[var(--peg-edge)] px-2 pb-3 pt-2 shadow-[0_3px_0_var(--peg-edge)]">
               {g.locks.map((l, i) => {
                 const st = stats.get(l.id)!;
                 const opened = Number.isFinite(st.best);

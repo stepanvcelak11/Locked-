@@ -93,19 +93,21 @@ export function EncyclopediaPage() {
         <PageHeader title="Návody" subtitle="Od úplných začátků po bezpečnostní stavítka" />
 
         {/* Beginner path: a little trail of stops */}
-        <div className="card overflow-hidden">
-          <div className="flex items-center gap-3 px-4 pb-3 pt-4" style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--tint) 20%, transparent), transparent)' }}>
+        <div className="paper relative rounded-[22px] shadow-[0_4px_0_rgba(27,21,51,0.18)]">
+          <span className="tape -top-2.5 left-8 rotate-[-6deg]" />
+          <span className="tape -top-2 right-6 rotate-[5deg]" style={{ width: 56 }} />
+          <div className="flex items-center gap-3 pb-1 pl-10 pr-4 pt-5">
             <span className="min-w-0 flex-1">
-              <span className="block font-display text-[24px] font-semibold leading-tight text-slate-50">Začni tady</span>
+              <span className="block font-hand text-[34px] font-bold leading-none text-slate-50">Začni tady</span>
               <span className="block text-[13px] font-semibold text-slate-400">6 zastávek od nuly k prvnímu otevření</span>
             </span>
             <span className="rounded-full bg-brass-500 px-3 py-1 font-display text-[15px] font-semibold text-white shadow-[0_3px_0_var(--tint-shade)]">
               {doneCount}/{PATH.length}
             </span>
           </div>
-          <div className="relative px-3 pb-3 pt-1">
+          <div className="relative pb-3 pl-8 pr-3 pt-1">
             {/* the trail */}
-            <span aria-hidden="true" className="absolute bottom-9 left-[37px] top-6 w-[4px] rounded-full bg-[repeating-linear-gradient(180deg,var(--color-fill-strong)_0_8px,transparent_8px_14px)]" />
+            <span aria-hidden="true" className="absolute bottom-9 left-[62px] top-6 w-[4px] rounded-full bg-[repeating-linear-gradient(180deg,var(--color-fill-strong)_0_8px,transparent_8px_14px)]" />
             {PATH.map((p, i) => {
               const isDone = done.includes(p.ref);
               const isNext = next?.ref === p.ref;
@@ -128,7 +130,7 @@ export function EncyclopediaPage() {
                     <span className="block text-[13px] font-semibold text-slate-400">{p.sub}</span>
                   </span>
                   {isNext ? (
-                    <span className="rounded-full bg-brass-500 px-3 py-1.5 text-[13px] font-extrabold text-white shadow-[0_3px_0_var(--tint-shade)]">Jdeme na to</span>
+                    <span className="font-hand text-[21px] font-bold leading-none text-[#e5383b]">← tímhle!</span>
                   ) : (
                     <Icon name="chevronRight" size={18} strokeWidth={3} className="shrink-0 text-slate-600" />
                   )}
@@ -148,15 +150,16 @@ export function EncyclopediaPage() {
 
         <GroupLabel>Návody krok za krokem</GroupLabel>
         <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 scrollbar-none">
-          {GUIDES.map((g) => (
+          {GUIDES.map((g, gi) => (
             <button
               key={g.id}
               type="button"
               onClick={() => setSection(`g:${g.id}`)}
               className="press relative mb-1.5 flex w-[44%] min-w-[150px] shrink-0 snap-start flex-col overflow-hidden rounded-[24px] p-3.5 text-left text-white"
-              style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${g.color} 85%, #fff), ${g.color})`, boxShadow: `0 5px 0 color-mix(in srgb, ${g.color} 65%, #1b1533)` }}
+              style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${g.color} 85%, #fff), ${g.color})`, boxShadow: `0 5px 0 color-mix(in srgb, ${g.color} 65%, #1b1533)`, rotate: `${gi % 2 ? 1.2 : -1.2}deg`, marginTop: 10 }}
             >
               <span aria-hidden="true" className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/15" />
+              <span aria-hidden="true" className="tape left-1/2 top-0 -translate-x-1/2" style={{ width: 54, height: 14 }} />
               <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-white/25">
                 <Icon name={g.icon} size={24} strokeWidth={2.4} />
               </span>
@@ -174,7 +177,7 @@ export function EncyclopediaPage() {
         </div>
 
         <GroupLabel>Příručka</GroupLabel>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 wide:grid-cols-3">
           {SECTIONS.map((sec) => (
             <button
               key={sec.id}
@@ -417,10 +420,7 @@ function ProblemView({ problem: p, onBack, onGuide }: { problem: Problem; onBack
       <p className="mt-1.5 px-4 text-[12px] font-semibold text-slate-500">Klepnutím si odškrtni, co už máš vyzkoušené.</p>
 
       {p.tip && (
-        <div className="mt-4 flex gap-2.5 rounded-2xl bg-brass-500/10 px-4 py-3 text-[15px] text-slate-200">
-          <Icon name="sparkles" size={18} className="mt-0.5 shrink-0 text-brass-500" />
-          <span>{p.tip}</span>
-        </div>
+        <StickyTip>{p.tip}</StickyTip>
       )}
 
       <div className="mt-5 grid gap-2">
@@ -493,10 +493,7 @@ function GuideView({ guide, onBack, onDone }: { guide: Guide; onBack: () => void
             <h2 className="mt-2 font-display text-[24px] font-semibold leading-tight text-slate-50">{step.title}</h2>
             <p className="mt-2 text-[16px] font-medium leading-relaxed text-slate-300">{step.text}</p>
             {step.tip && (
-              <div className="mt-3 flex gap-2.5 rounded-2xl px-3.5 py-3 text-[15px] font-semibold text-slate-200" style={{ background: `color-mix(in srgb, ${guide.color} 12%, transparent)` }}>
-                <Icon name="sparkles" size={18} className="mt-0.5 shrink-0" style={{ color: guide.color }} />
-                <span>{step.tip}</span>
-              </div>
+              <StickyTip>{step.tip}</StickyTip>
             )}
           </div>
         </motion.div>
@@ -1196,6 +1193,17 @@ function Glossary() {
         ))}
       </div>
       {!list.length && <Card className="px-4 py-8 text-center text-[15px] font-semibold text-slate-400">Nic nenalezeno.</Card>}
+    </div>
+  );
+}
+
+/** A tip written on a yellow post-it, stuck into the notebook. */
+function StickyTip({ children }: { children: ReactNode }) {
+  return (
+    <div className="postit mx-1 mt-4 rotate-[-1deg] rounded-[4px] px-4 pb-3 pt-4">
+      <span className="tape -top-2.5 left-1/2 -translate-x-1/2 rotate-[3deg]" style={{ width: 60, height: 16 }} />
+      <span className="block font-hand text-[15px] font-bold uppercase tracking-wide opacity-60">Tip</span>
+      <span className="block font-hand text-[22px] leading-[1.1]">{children}</span>
     </div>
   );
 }

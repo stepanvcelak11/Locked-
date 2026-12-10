@@ -9,12 +9,12 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Let the splash finish its little unlock (≈1.3 s), then fade it out.
+// Let the splash finish its little unlock and hop (≈1.7 s), then fade it out.
 {
   const splash = document.getElementById('splash');
   if (splash) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const wait = Math.max(0, (reduce ? 300 : 1350) - performance.now());
+    const wait = Math.max(0, (reduce ? 300 : 1750) - performance.now());
     window.setTimeout(() => {
       splash.classList.add('out');
       window.setTimeout(() => splash.remove(), 400);

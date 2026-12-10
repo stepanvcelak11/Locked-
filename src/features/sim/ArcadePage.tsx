@@ -65,7 +65,7 @@ export function ArcadePage() {
         </button>
 
         <GroupLabel>Další hry</GroupLabel>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 wide:grid-cols-4">
           {MODES.slice(1).map((m) => {
             const badge = m.id === 'drills' ? `${doneToday}/${today.length}` : m.id === 'badges' ? `${earned}/${BADGES.length}` : null;
             return (

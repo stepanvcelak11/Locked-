@@ -1,0 +1,389 @@
+import { motion } from 'framer-motion';
+import { useMemo, useRef, type ReactNode } from 'react';
+import { useStore, type NavIntent } from '../../store/AppStore';
+import { Icon, type IconName } from '../../components/Icon';
+import { LockArt } from '../../components/svg/LockArt';
+import { KitFan } from '../../components/svg/ToolArt';
+import { SECTION } from '../../lib/colors';
+import { summarize } from '../../lib/stats';
+import { formatTime } from '../../lib/format';
+import { zoomTo } from '../../lib/zoom';
+import { GUIDES } from '../../data/guides';
+import type { TabId, ToolProfile } from '../../types';
+
+/**
+ * Dílna – the home screen is a workbench seen from above. Every object on it is a
+ * door into a section: the vise holds your lock (Stopky), the notebook is Návody,
+ * the acrylic practice lock is Trénink, the trophy shelf is Statistiky, the wall
+ * board and the cutting mat are your locks and tools. The desk fills up as you do.
+ */
+export function WorkbenchPage() {
+  const { data, updateSettings } = useStore();
+  const cfg = data.timerConfig;
+  const lock = data.locks.find((l) => l.id === cfg.lockId) ?? data.locks[0] ?? null;
+
+  const opened = useMemo(() => {
+    const s = new Set<string>();
+    data.solves.forEach((x) => x.lockId && x.penalty !== 'DNF' && s.add(x.lockId));
+    return s;
+  }, [data.solves]);
+  const best = useMemo(() => (lock ? summarize(data.solves.filter((s) => s.lockId === lock.id)).best : null), [data.solves, lock]);
+  const overallBest = useMemo(() => summarize(data.solves).best, [data.solves]);
+  const badges = Object.keys(data.badges).length;
+  const guidesRead = readGuides();
+  const toolProfiles = useMemo(() => {
+    const own = data.tools.filter((t) => t.category !== 'tension').map((t) => t.profile);
+    return (own.length ? own : (['short-hook', 'half-diamond', 'bogota', 'city-rake', 'deep-hook'] as ToolProfile[])).slice(0, 7);
+  }, [data.tools]);
+
+  const theme = data.settings.theme ?? 'light';
+  const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  const next = (() => {
+    if (!data.locks.length) return { text: 'Pověs na nástěnku svůj první zámek', tab: 'gear' as TabId, extra: { gear: 'locks' as const } };
+    if (!data.solves.length) return { text: 'Upni zámek do svěráku a změř první čas', tab: 'timer' as TabId };
+    if (guidesRead < 3) return { text: 'Dočti si v sešitě základy', tab: 'library' as TabId };
+    return { text: `Překonej svůj rekord ${formatTime(overallBest)}`, tab: 'timer' as TabId };
+  })();
+
+  return (
+    <div className="pt-1 short:grid short:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] short:items-start short:gap-4">
+      <div>
+      {/* header: title + a post-it with the next step */}
+      <div className="mb-3 flex items-start justify-between gap-3 px-1">
+        <div className="min-w-0">
+          <h1 className="font-display text-[34px] font-bold leading-[1.05] text-slate-50">Dílna</h1>
+          <p className="mt-0.5 text-[15px] font-semibold text-slate-400">{greeting()} Na co si dnes posvítíme?</p>
+        </div>
+        <PostIt text={next.text} onOpen={(rect) => zoomTo({ rect, color: SECTION[next.tab as keyof typeof SECTION] ?? SECTION.timer, tab: next.tab, extra: next.extra })} />
+      </div>
+
+      {/* the wall: pegboard with your locks + trophy shelf */}
+      <div className="grid grid-cols-[1.55fr_1fr] gap-3 wide:grid-cols-[2fr_1fr] short:grid-cols-1">
+        <DeskItem tab="gear" extra={{ gear: 'locks' }} label="Zámky" icon="lock" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Moje zámky, ${data.locks.length}`}>
+          <WallBoard locks={data.locks.map((l) => ({ id: l.id, formFactor: l.formFactor, mechanism: l.mechanism, belt: l.belt, open: opened.has(l.id) }))} />
+        </DeskItem>
+        <DeskItem tab="stats" label="Statistiky" icon="chart" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Statistiky, ${badges} odznaků`}>
+          <TrophyShelf count={badges} />
+        </DeskItem>
+      </div>
+      </div>
+
+      {/* the desk */}
+      <div className="wood relative mt-3.5 rounded-[30px] p-3 wide:p-4 short:mt-0 short:p-3">
+        <div className="desk-grid grid gap-3">
+          <div className="relative [grid-area:vise] h-[178px] wide:h-[210px] short:h-[150px] roomy:h-[360px]">
+            <Lamp on={dark} onToggle={() => updateSettings({ theme: dark ? 'light' : 'dark' })} />
+            <DeskItem
+              tab="timer"
+              label="Stopky"
+              icon="timer"
+              className="absolute! inset-y-0 left-[58px] right-0 w-auto!"
+              aria-label={`Stopky, ${lock ? `${lock.brand} ${lock.name}` : 'bez zámku'}`}
+            >
+              <Vise lock={lock ? { formFactor: lock.formFactor, mechanism: lock.mechanism, belt: lock.belt } : null} name={lock ? `${lock.brand} ${lock.name}` : null} best={best} />
+            </DeskItem>
+          </div>
+          <DeskItem tab="library" label="Návody" icon="book" className="[grid-area:book] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Návody">
+            <Notebook read={guidesRead} total={GUIDES.length} />
+          </DeskItem>
+          <DeskItem tab="arcade" label="Trénink" icon="gamepad" className="[grid-area:acryl] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Trénink">
+            <AcrylicLock />
+          </DeskItem>
+          <DeskItem tab="gear" extra={{ gear: 'tools' }} label="Nástroje" icon="pick" className="[grid-area:mat] h-[104px] wide:h-[112px] short:h-[92px] roomy:h-[180px]" aria-label={`Nástroje, ${data.tools.length}`}>
+            <div className="mat absolute inset-0 overflow-hidden rounded-[20px]">
+              <span className="absolute inset-x-0 top-0 flex h-2.5 justify-between px-3 opacity-60" aria-hidden="true">
+                {Array.from({ length: 24 }, (_, i) => (
+                  <span key={i} className="w-px bg-white" style={{ height: i % 4 === 0 ? 10 : 5 }} />
+                ))}
+              </span>
+              <KitFan profiles={toolProfiles} className="absolute inset-x-0 bottom-0 top-2 mx-auto h-[calc(100%-8px)] w-full max-w-[360px] drop-shadow-[0_3px_0_rgba(0,0,0,0.25)]" />
+            </div>
+          </DeskItem>
+        </div>
+      </div>
+      <p className="mt-3 text-center font-hand short:hidden text-[19px] text-slate-400">klepni na cokoli na stole</p>
+    </div>
+  );
+}
+
+function readGuides(): number {
+  try {
+    const done: string[] = JSON.parse(localStorage.getItem('locked.read') || '[]');
+    return done.filter((r) => r.startsWith('g:')).length;
+  } catch {
+    return 0;
+  }
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 5) return 'Ještě vzhůru?';
+  if (h < 10) return 'Dobré ráno!';
+  if (h < 18) return 'Ahoj!';
+  if (h < 22) return 'Dobrý večer!';
+  return 'Noční směna?';
+}
+
+/* ─────────────── building blocks ─────────────── */
+
+function DeskItem({
+  tab,
+  extra,
+  label,
+  icon,
+  className = '',
+  children,
+  'aria-label': ariaLabel,
+}: {
+  tab: TabId;
+  extra?: Omit<NavIntent, 'tab' | 'stamp'>;
+  label: string;
+  icon: IconName;
+  className?: string;
+  children: ReactNode;
+  'aria-label'?: string;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const color = SECTION[tab as keyof typeof SECTION] ?? SECTION.timer;
+  return (
+    <motion.button
+      ref={ref}
+      type="button"
+      aria-label={ariaLabel ?? label}
+      className={`group relative block w-full rounded-[22px] text-left outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)] ${className}`}
+      whileHover={{ y: -3 }}
+      whileTap={{ scale: 0.96 }}
+      transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+      onClick={() => {
+        const r = ref.current!.getBoundingClientRect();
+        zoomTo({ rect: { left: r.left, top: r.top, width: r.width, height: r.height }, color, tab, extra });
+      }}
+    >
+      {children}
+      <span
+        className="absolute bottom-1.5 left-1.5 z-20 inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-display text-[13px] font-semibold leading-none text-white"
+        style={{ background: color, boxShadow: `0 3px 0 color-mix(in srgb, ${color} 62%, #1b1533)` }}
+      >
+        <Icon name={icon} size={14} strokeWidth={2.6} />
+        {label}
+      </span>
+    </motion.button>
+  );
+}
+
+function PostIt({ text, onOpen }: { text: string; onOpen: (rect: { left: number; top: number; width: number; height: number }) => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+    <motion.button
+      ref={ref}
+      type="button"
+      className="postit mt-1 w-[136px] shrink-0 rotate-[3deg] rounded-[4px] px-3 pb-2.5 pt-4 text-left wide:w-[200px]"
+      whileHover={{ rotate: 0 }}
+      whileTap={{ scale: 0.95 }}
+      onClick={() => {
+        const r = ref.current!.getBoundingClientRect();
+        onOpen({ left: r.left, top: r.top, width: r.width, height: r.height });
+      }}
+    >
+      <span className="tape -top-2.5 left-1/2 -translate-x-1/2 rotate-[-4deg]" style={{ width: 52, height: 16 }} />
+      <span className="block font-hand text-[13px] font-bold uppercase tracking-wide opacity-60">Kam dál</span>
+      <span className="block font-hand text-[19px] leading-[1.05]">{text} →</span>
+    </motion.button>
+  );
+}
+
+/* Pegboard on the wall with your locks hanging on hooks. */
+function WallBoard({ locks }: { locks: { id: string; formFactor: Parameters<typeof LockArt>[0]['formFactor']; mechanism: Parameters<typeof LockArt>[0]['mechanism']; belt: Parameters<typeof LockArt>[0]['belt']; open: boolean }[] }) {
+  const shown = locks.slice(-6);
+  return (
+    <div className="pegboard absolute inset-0 flex items-start justify-center gap-1.5 overflow-hidden rounded-[22px] border-2 border-[var(--peg-edge)] px-2 pt-2 shadow-[0_3px_0_var(--peg-edge)]">
+      {shown.length === 0 &&
+        [0, 1, 2].map((i) => (
+          <span key={i} className="mt-3 flex h-[66px] w-12 items-center justify-center rounded-xl border-2 border-dashed border-[var(--peg-edge)] text-[var(--peg-edge)]">
+            <Icon name="plus" size={18} strokeWidth={3} />
+          </span>
+        ))}
+      {shown.map((l, i) => (
+        <motion.span
+          key={l.id}
+          className={`relative flex w-[46px] shrink-0 flex-col items-center wide:w-[56px] roomy:w-[84px] ${i >= 4 ? 'hidden wide:flex' : ''}`}
+          style={{ transformOrigin: '50% 0%' }}
+          animate={{ rotate: [0, i % 2 ? 3 : -3, 0] }}
+          transition={{ duration: 3 + i * 0.4, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          <span className="h-2.5 w-2.5 rounded-full bg-[#7d8594] shadow-[inset_0_-2px_0_rgba(0,0,0,0.25)]" />
+          <span className="h-2 w-[3px] bg-[#9aa1ad]" />
+          <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} open={l.open} className="-mt-0.5 h-[64px] roomy:h-[110px] w-full drop-shadow-[0_3px_0_rgba(27,21,51,0.2)]" />
+        </motion.span>
+      ))}
+    </div>
+  );
+}
+
+const CUPS = ['#ffbf1a', '#c9d1dd', '#e0915a', '#ffbf1a'];
+
+function TrophyShelf({ count }: { count: number }) {
+  const cups = Math.min(count, 3);
+  return (
+    <div className="absolute inset-0">
+      <div className="absolute inset-x-1 top-[18px] flex items-end justify-center gap-1">
+        {cups === 0 &&
+          [0, 1].map((i) => (
+            <span key={i} className="h-[58px] w-9 rounded-t-[14px] border-2 border-dashed border-slate-600" />
+          ))}
+        {Array.from({ length: cups }, (_, i) => (
+          <Trophy key={i} color={CUPS[i]} big={i === 0} />
+        ))}
+        {count > 3 && <span className="stamp mb-1 ml-0.5 text-[15px] text-slate-400">+{count - 3}</span>}
+      </div>
+      <div className="plank absolute inset-x-0 top-[82px] h-3 rounded-[4px]" />
+      <span className="absolute left-[18%] top-[94px] h-3 w-1.5 bg-[var(--wood-edge)]" />
+      <span className="absolute right-[18%] top-[94px] h-3 w-1.5 bg-[var(--wood-edge)]" />
+    </div>
+  );
+}
+
+function Trophy({ color, big }: { color: string; big?: boolean }) {
+  const shade = `color-mix(in srgb, ${color} 68%, #1b1533)`;
+  return (
+    <svg viewBox="0 0 40 60" className={big ? 'h-[64px] w-[43px]' : 'h-[50px] w-[33px]'} aria-hidden="true">
+      <path d="M8 10c-7 0-7 14 4 15M32 10c7 0 7 14-4 15" fill="none" stroke={shade} strokeWidth="3" />
+      <path d="M8 6h24v8c0 9-5 15-12 15S8 23 8 14z" fill={color} stroke={shade} strokeWidth="2" />
+      <path d="M13 9v6c0 5 2 8 4 9" fill="none" stroke="#fff" strokeOpacity="0.6" strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="17" y="29" width="6" height="9" fill={shade} />
+      <rect x="10" y="38" width="20" height="8" rx="2" fill={color} stroke={shade} strokeWidth="2" />
+      <rect x="7" y="46" width="26" height="8" rx="2.5" fill="#4e4769" />
+    </svg>
+  );
+}
+
+/* Bench vise clamping the lock you train on, with a stopwatch showing its record. */
+function Vise({ lock, name, best }: { lock: { formFactor: Parameters<typeof LockArt>[0]['formFactor']; mechanism: Parameters<typeof LockArt>[0]['mechanism']; belt: Parameters<typeof LockArt>[0]['belt'] } | null; name: string | null; best: number | null }) {
+  const body = SECTION.timer;
+  const shade = 'color-mix(in srgb, #4a5cff 62%, #1b1533)';
+  return (
+    <div className="absolute inset-0">
+      <div className="absolute inset-x-0 bottom-0 top-1 mx-auto aspect-[200/150] max-h-full max-w-full">
+        <svg viewBox="0 0 200 150" className="absolute inset-0 h-full w-full" aria-hidden="true">
+          <ellipse cx="100" cy="146" rx="84" ry="5" fill="#000" opacity="0.18" />
+          <rect x="30" y="126" width="140" height="16" rx="6" fill="#5b6372" />
+          <circle cx="42" cy="134" r="3.5" fill="#2f3542" />
+          <circle cx="158" cy="134" r="3.5" fill="#2f3542" />
+          <rect x="62" y="100" width="76" height="30" rx="7" fill={shade} />
+        </svg>
+        <div className="absolute left-[31%] top-[2%] h-[64%] w-[38%]">
+          {lock ? (
+            <LockArt {...lock} className="h-full w-full" />
+          ) : (
+            <LockArt formFactor="padlock" mechanism="pin-tumbler" belt="white" className="h-full w-full opacity-60" />
+          )}
+        </div>
+        <svg viewBox="0 0 200 150" className="absolute inset-0 h-full w-full" aria-hidden="true">
+          {/* jaws */}
+          <rect x="18" y="82" width="56" height="30" rx="6" fill={body} stroke={shade} strokeWidth="2.5" />
+          <rect x="126" y="82" width="56" height="30" rx="6" fill={body} stroke={shade} strokeWidth="2.5" />
+          <rect x="66" y="78" width="10" height="26" rx="2" fill="#c9d1dd" stroke="#7d8594" strokeWidth="1.5" />
+          <rect x="124" y="78" width="10" height="26" rx="2" fill="#c9d1dd" stroke="#7d8594" strokeWidth="1.5" />
+          <path d="M68 84h6M68 90h6M68 96h6M126 84h6M126 90h6M126 96h6" stroke="#7d8594" strokeWidth="1.2" />
+          <rect x="24" y="86" width="40" height="5" rx="2.5" fill="#fff" opacity="0.3" />
+          <rect x="136" y="86" width="40" height="5" rx="2.5" fill="#fff" opacity="0.3" />
+          {/* screw + T handle */}
+          <rect x="182" y="93" width="14" height="7" rx="2" fill="#9aa1ad" />
+          <rect x="192" y="66" width="6" height="58" rx="3" fill="#b9c0cc" stroke="#7d8594" strokeWidth="1.5" />
+          <circle cx="195" cy="64" r="5" fill="#7d8594" />
+          <circle cx="195" cy="126" r="5" fill="#7d8594" />
+        </svg>
+      </div>
+      {/* stopwatch with the record */}
+      <div className="absolute right-0.5 top-0.5 z-10 flex flex-col items-center">
+        <span className="h-2 w-3 rounded-t-[3px] bg-[#7d8594]" />
+        <span className="flex h-[58px] w-[58px] flex-col items-center justify-center rounded-full roomy:h-[78px] roomy:w-[78px] border-[3px] border-[#7d8594] bg-card shadow-[0_3px_0_rgba(27,21,51,0.25)]">
+          <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">rekord</span>
+          <span className="stamp text-[13px] leading-none text-slate-50">{best != null && Number.isFinite(best) ? formatTime(best) : '—'}</span>
+        </span>
+      </div>
+      {name && (
+        <span className="absolute left-0 top-0.5 z-20 max-w-[58%] truncate rounded-full bg-black/25 px-2 py-0.5 text-[11px] font-extrabold text-white">{name}</span>
+      )}
+    </div>
+  );
+}
+
+/* Desk lamp: switching it on turns the app into night mode. */
+function Lamp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onToggle}
+      className="absolute bottom-0 left-0 top-0 z-10 w-[56px] outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)]"
+      aria-label={on ? 'Zhasnout lampu (světlý režim)' : 'Rozsvítit lampu (tmavý režim)'}
+      aria-pressed={on}
+      whileTap={{ scale: 0.92 }}
+    >
+      <svg viewBox="0 0 56 170" className="h-full w-full overflow-visible" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        {on && <path d="M40 30L120 150H-4z" fill="#ffd36e" opacity="0.18" />}
+        <ellipse cx="22" cy="162" rx="18" ry="6" fill="#2f3542" />
+        <path d="M22 158L10 92L40 34" fill="none" stroke="#5b6372" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="10" cy="92" r="5" fill="#7d8594" />
+        <g transform="rotate(28 40 34)">
+          <path d="M28 22h24l8 22H20z" fill={on ? '#ffbf1a' : '#ec2d6a'} stroke="#1b1533" strokeOpacity="0.25" strokeWidth="2" />
+          <ellipse cx="40" cy="44" rx="16" ry="4" fill={on ? '#fff6c8' : '#4e4769'} />
+        </g>
+        {on && <circle cx="34" cy="52" r="10" fill="#fff3b0" opacity="0.7" />}
+      </svg>
+    </motion.button>
+  );
+}
+
+/* Graph-paper notebook with tape and a handwritten title. */
+function Notebook({ read, total }: { read: number; total: number }) {
+  return (
+    <div className="absolute inset-1.5 -rotate-[3deg]">
+      <div className="paper absolute inset-0 overflow-hidden rounded-[10px] shadow-[0_4px_0_rgba(27,21,51,0.22)]">
+        {/* spiral */}
+        <span className="absolute inset-x-3 top-1.5 flex justify-between" aria-hidden="true">
+          {Array.from({ length: 9 }, (_, i) => (
+            <span key={i} className="h-2.5 w-2.5 rounded-full bg-[#4e4769]" />
+          ))}
+        </span>
+        <div className="absolute left-[34px] right-2 top-6">
+          <span className="block font-hand text-[30px] font-bold leading-none text-[#1b1533]">Návody</span>
+          <span className="mt-1 block font-hand text-[18px] leading-none text-[#ec2d6a]">přečteno {read}/{total}</span>
+          <svg viewBox="0 0 90 20" className="mt-1.5 h-4 w-[70px]" aria-hidden="true">
+            <path d="M2 12h60l8-8 4 3-5 5h18" fill="none" stroke="#4a5cff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      </div>
+      <span className="tape -right-3 top-3 rotate-[38deg]" />
+    </div>
+  );
+}
+
+/* Clear practice lock: you can see the pins inside. They bob gently. */
+function AcrylicLock() {
+  const keys = [18, 26, 14, 22, 30];
+  return (
+    <div className="absolute inset-0 flex items-start justify-center pt-1.5">
+      <svg viewBox="0 0 120 112" className="h-[calc(100%-30px)] max-w-full overflow-visible" aria-hidden="true">
+        <ellipse cx="60" cy="108" rx="48" ry="4" fill="#000" opacity="0.18" />
+        <rect x="14" y="98" width="92" height="9" rx="3" fill="#4e4769" />
+        <rect x="10" y="6" width="100" height="62" rx="12" fill="rgba(170,215,255,0.35)" stroke="rgba(110,160,220,0.95)" strokeWidth="2.5" />
+        <rect x="10" y="62" width="100" height="36" rx="14" fill="rgba(170,215,255,0.45)" stroke="rgba(110,160,220,0.95)" strokeWidth="2.5" />
+        <path d="M48 78h24v6H56v8h-8z" fill="rgba(60,90,140,0.5)" />
+        {keys.map((k, i) => {
+          const x = 20 + i * 18;
+          return (
+            <motion.g key={i} animate={{ y: [0, -5, 0] }} transition={{ duration: 1.6, delay: i * 0.22, repeat: Infinity, ease: 'easeInOut' }}>
+              <path d={`M${x + 5} 10l-4 3 8 3-8 3 8 3-4 3`} fill="none" stroke="#7d8594" strokeWidth="1.4" />
+              <rect x={x} y={26} width={10} height={22} rx={2.5} fill="#b9c0cc" stroke="#7d8594" strokeWidth="1" />
+              <path d={`M${x} 49h10v${k}l-5 4-5-4z`} fill="#f2b437" stroke="#b07a12" strokeWidth="1" />
+            </motion.g>
+          );
+        })}
+        <line x1="12" x2="108" y1="64" y2="64" stroke="#ec2d6a" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.8" />
+        <path d="M22 12l22 40" stroke="#fff" strokeOpacity="0.55" strokeWidth="5" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}

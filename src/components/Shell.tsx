@@ -1,78 +1,72 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store/AppStore';
-import { Icon, isIconName, type IconName } from './Icon';
+import { Icon, isIconName } from './Icon';
 import type { TabId } from '../types';
 import { Button, GroupLabel, IconTile, ListGroup, ListRow, Segmented, Sheet, Switch } from './ui';
-import { IOS, SECTION } from '../lib/colors';
+import { IOS } from '../lib/colors';
+import type { ZoomRequest } from '../lib/zoom';
 import { exportFile, importFile, solvesToCsv } from '../lib/storage';
 import { sound } from '../lib/audio';
 import { ETHICS } from '../data/library';
 
-const NAV: { id: TabId; label: string; icon: IconName }[] = [
-  { id: 'library', label: 'Návody', icon: 'book' },
-  { id: 'arcade', label: 'Trénink', icon: 'gamepad' },
-  { id: 'timer', label: 'Stopky', icon: 'timer' },
-  { id: 'stats', label: 'Statistiky', icon: 'chart' },
-  { id: 'gear', label: 'Výbava', icon: 'toolbox' },
-];
+/** Every tap clicks like a pin setting at the shear line (when sounds are on). */
+export function TapSounds() {
+  const { data } = useStore();
+  const on = data.settings.sound && data.settings.tapSounds !== false;
+  useEffect(() => {
+    if (!on) return;
+    const down = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (!el?.closest?.('button, a, [role="button"], [role="switch"], [role="tab"], select, input[type="checkbox"]')) return;
+      if (el.closest('[data-no-tap-sound]')) return;
+      sound.unlock();
+      sound.pinSet(0.3);
+    };
+    document.addEventListener('pointerdown', down, { capture: true, passive: true });
+    return () => document.removeEventListener('pointerdown', down, { capture: true });
+  }, [on]);
+  return null;
+}
 
-/** Floating dock: every tab wears its section colour, Stopky is the big round button in the middle. */
-export function BottomNav() {
-  const { tab, navigate } = useStore();
+/** Section colour grows out of the tapped desk object, then the section opens. */
+export function ZoomOverlay() {
+  const { navigate } = useStore();
+  const [req, setReq] = useState<ZoomRequest | null>(null);
+  const [phase, setPhase] = useState<'grow' | 'fade'>('grow');
+  useEffect(() => {
+    const on = (e: Event) => {
+      const r = (e as CustomEvent<ZoomRequest>).detail;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        navigate(r.tab, r.extra);
+        return;
+      }
+      setPhase('grow');
+      setReq(r);
+    };
+    window.addEventListener('locked:zoom', on);
+    return () => window.removeEventListener('locked:zoom', on);
+  }, [navigate]);
+  if (!req) return null;
   return (
-    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.6rem+var(--safe-bottom))]">
-      <div className="pointer-events-auto mx-auto flex max-w-xl items-end rounded-[28px] border-2 border-edge bg-bar px-1.5 shadow-[0_4px_0_var(--color-edge),0_14px_30px_-14px_rgba(27,21,51,0.35)] backdrop-blur-xl">
-        {NAV.map((n) => {
-          const active = tab === n.id;
-          const color = SECTION[n.id];
-          const go = () => {
-            sound.unlock();
-            if (active) {
-              navigate(n.id, { root: true });
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            } else navigate(n.id);
-          };
-          if (n.id === 'timer') {
-            return (
-              <button key={n.id} onClick={go} className="flex flex-1 flex-col items-center pb-1.5 font-display text-[12px] font-semibold" aria-current={active ? 'page' : undefined} aria-label={n.label}>
-                <motion.span
-                  className="-mt-6 flex h-[62px] w-[62px] items-center justify-center rounded-[22px] text-white"
-                  style={{ background: color, boxShadow: `0 5px 0 color-mix(in srgb, ${color} 65%, #1b1533), 0 0 0 4px var(--color-ink-950)` }}
-                  animate={{ rotate: active ? -6 : 0, scale: active ? 1.04 : 1 }}
-                  whileTap={{ y: 4, scale: 0.96 }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-                >
-                  <Icon name={n.icon} size={32} strokeWidth={2.4} />
-                </motion.span>
-                <span className="mt-1.5" style={{ color: active ? color : 'var(--color-slate-500)' }}>
-                  {n.label}
-                </span>
-              </button>
-            );
-          }
-          return (
-            <button
-              key={n.id}
-              onClick={go}
-              className="flex flex-1 flex-col items-center gap-0.5 pb-1.5 pt-2 font-display text-[12px] font-semibold"
-              style={{ color: active ? color : 'var(--color-slate-500)' }}
-              aria-current={active ? 'page' : undefined}
-            >
-              <motion.span
-                className="flex h-9 w-12 items-center justify-center rounded-2xl"
-                animate={{ backgroundColor: active ? `color-mix(in srgb, ${color} 16%, transparent)` : 'rgba(0,0,0,0)', y: active ? -1 : 0 }}
-                whileTap={{ scale: 0.88 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 26 }}
-              >
-                <Icon name={n.icon} size={25} strokeWidth={active ? 2.5 : 2.1} duotone={active} />
-              </motion.span>
-              {n.label}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+    <motion.div
+      aria-hidden="true"
+      className="pointer-events-none fixed z-[95]"
+      style={{ background: req.color }}
+      initial={{ left: req.rect.left, top: req.rect.top, width: req.rect.width, height: req.rect.height, borderRadius: 24, opacity: 0.9 }}
+      animate={
+        phase === 'grow'
+          ? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight, borderRadius: 0, opacity: 1 }
+          : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight, borderRadius: 0, opacity: 0 }
+      }
+      transition={phase === 'grow' ? { duration: 0.32, ease: [0.4, 0, 0.2, 1] } : { duration: 0.28, ease: 'easeOut' }}
+      onAnimationComplete={() => {
+        if (phase === 'grow') {
+          navigate(req.tab, req.extra);
+          setPhase('fade');
+        } else setReq(null);
+      }}
+    />
   );
 }
 
@@ -104,11 +98,21 @@ export function LogoMark({ size = 28 }: { size?: number }) {
   );
 }
 
-const TITLES: Record<TabId, string> = { timer: 'Stopky', arcade: 'Trénink', library: 'Návody', gear: 'Výbava', stats: 'Statistiky' };
+/** Page width per section: reading pages stay narrow, the desk and the timer use the screen. */
+export const WIDTH: Record<TabId, string> = {
+  home: 'max-w-2xl wide:max-w-5xl',
+  timer: 'max-w-2xl wide:max-w-5xl',
+  gear: 'max-w-2xl wide:max-w-4xl',
+  arcade: 'max-w-2xl wide:max-w-4xl',
+  stats: 'max-w-2xl wide:max-w-3xl',
+  library: 'max-w-2xl wide:max-w-3xl',
+};
+
+const TITLES: Record<TabId, string> = { home: 'Dílna', timer: 'Stopky', arcade: 'Trénink', library: 'Návody', gear: 'Výbava', stats: 'Statistiky' };
 
 /** Top bar: transparent over the large title, solid with a compact title once scrolled. */
 export function TopBar() {
-  const { tab } = useStore();
+  const { tab, navigate } = useStore();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -122,10 +126,23 @@ export function TopBar() {
       <header
         className={`sticky top-0 z-30 pt-[var(--safe-top)] transition-colors duration-200 ${scrolled ? 'border-b-2 border-edge bg-bar backdrop-blur-xl' : 'border-b-2 border-transparent'}`}
       >
-        <div className="relative mx-auto flex h-11 max-w-2xl items-center justify-end px-2">
+        <div className={`relative mx-auto flex h-12 items-center justify-between px-3 ${WIDTH[tab]}`}>
+          {tab !== 'home' ? (
+            <button
+              type="button"
+              onClick={() => navigate('home')}
+              className="press mt-1 flex h-10 items-center gap-1 rounded-[14px] border-2 border-edge bg-card pl-1.5 pr-3 font-display text-[16px] font-semibold text-slate-200 shadow-[0_3px_0_var(--color-edge)]"
+              aria-label="Zpět do Dílny"
+            >
+              <Icon name="chevronLeft" size={20} strokeWidth={3} className="text-brass-500" />
+              Dílna
+            </button>
+          ) : (
+            <span />
+          )}
           <motion.span
-            className="pointer-events-none absolute inset-x-16 text-center font-display text-[19px] font-semibold text-slate-50"
-            animate={{ opacity: scrolled ? 1 : 0, y: scrolled ? 0 : 4 }}
+            className="pointer-events-none absolute inset-x-28 truncate text-center font-display text-[19px] font-semibold text-slate-50"
+            animate={{ opacity: scrolled || tab === 'timer' ? 1 : 0, y: scrolled || tab === 'timer' ? 0 : 4 }}
             transition={{ duration: 0.15 }}
           >
             {TITLES[tab]}
@@ -187,6 +204,11 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
             </button>
             <span className="absolute bottom-0 left-4 right-0 h-[2px] bg-sep" />
           </div>
+        )}
+        {s.sound && (
+          <ListRow icon="pin" color={IOS.indigo} title="Cvakání při klepnutí" sub="Každé tlačítko cvakne jako stavítko">
+            <Switch checked={s.tapSounds !== false} onChange={(v) => updateSettings({ tapSounds: v })} label="Cvakání při klepnutí" />
+          </ListRow>
         )}
         <ListRow icon="zap" color={IOS.orange} title="Vibrace" sub="Hmatová odezva" last>
           <Switch checked={s.haptics} onChange={(v) => updateSettings({ haptics: v })} label="Vibrace" />
@@ -435,7 +457,7 @@ export function SystemBanners() {
           initial={{ y: 30, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 30, opacity: 0 }}
-          className="fixed inset-x-3 bottom-[calc(6.6rem+var(--safe-bottom))] z-[80] mx-auto flex max-w-md items-center gap-3 rounded-[22px] border-2 border-edge bg-card px-3.5 py-3 shadow-[0_4px_0_var(--color-edge),0_14px_30px_-12px_rgba(27,21,51,0.35)]"
+          className="fixed inset-x-3 bottom-[calc(1rem+var(--safe-bottom))] z-[80] mx-auto flex max-w-md items-center gap-3 rounded-[22px] border-2 border-edge bg-card px-3.5 py-3 shadow-[0_4px_0_var(--color-edge),0_14px_30px_-12px_rgba(27,21,51,0.35)]"
           role="status"
         >
           <IconTile icon="sparkles" color={IOS.blue} size={34} />

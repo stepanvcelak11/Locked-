@@ -58,17 +58,15 @@ interface Store {
 const Ctx = createContext<Store | null>(null);
 
 const TAB_KEY = 'locked.tab';
-const TABS: TabId[] = ['timer', 'arcade', 'library', 'gear', 'stats'];
+const TABS: TabId[] = ['home', 'timer', 'arcade', 'library', 'gear', 'stats'];
 
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(() => loadData());
   const [tab, setTab] = useState<TabId>(() => {
     const h = location.hash.replace('#', '') as TabId;
     if (TABS.includes(h)) return h;
-    const s = localStorage.getItem(TAB_KEY) as TabId | null;
-    if (s && TABS.includes(s)) return s;
-    // newcomers start with the guides; anyone with measured attempts with the timer
-    return loadData().solves.length ? 'timer' : 'library';
+    // every launch starts at the workbench (Dílna)
+    return 'home';
   });
   const [intent, setIntent] = useState<NavIntent | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -97,7 +95,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     localStorage.setItem(TAB_KEY, tab);
-    if (location.hash !== `#${tab}`) history.replaceState(null, '', `#${tab}`);
+    if (location.hash !== `#${tab}`) history.replaceState(history.state, '', `#${tab}`);
   }, [tab]);
 
   useEffect(() => {
@@ -111,6 +109,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback((t: Omit<Toast, 'id'>) => {
     const id = uid('t');
+    // a success sounds like the shackle snapping open
+    if (t.tone === 'ok') sound.open();
     setToasts((ts) => [...ts.slice(-2), { ...t, id }]);
     window.setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 4200);
   }, []);
@@ -136,6 +136,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [data, toast]);
 
   const navigate = useCallback((t: TabId, extra?: Omit<NavIntent, 'tab' | 'stamp'>) => {
+    // Leaving the desk pushes a history entry, so the phone's back gesture returns to Dílna.
+    const cur = location.hash.replace('#', '') || 'home';
+    if (t === 'home' && cur !== 'home' && history.state?.fromHome) {
+      history.back();
+    } else if (t !== cur) {
+      if (cur === 'home') history.pushState({ fromHome: true }, '', `#${t}`);
+      else history.replaceState(history.state, '', `#${t}`);
+    }
     setTab(t);
     if (extra) setIntent({ tab: t, ...extra, stamp: Date.now() });
     window.scrollTo({ top: 0 });

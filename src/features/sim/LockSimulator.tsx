@@ -275,7 +275,7 @@ export function LockSimulator({
         <div className="relative">
           <div
             ref={svgRef}
-            className="no-select touch-none aspect-[44/30] w-full cursor-crosshair"
+            className="no-select touch-none mx-auto aspect-[44/30] w-full max-w-[calc((100dvh-96px)*44/30)] cursor-crosshair"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}

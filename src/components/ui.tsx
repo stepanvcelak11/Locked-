@@ -345,10 +345,10 @@ export function Empty({ icon, title, children }: { icon: IconName; title: string
 /** Large page title. */
 export function PageHeader({ title, subtitle, right }: { title: ReactNode; subtitle?: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-5 flex items-end justify-between gap-3 px-1">
+    <div className="mb-4 flex items-end justify-between gap-3 px-1">
       <div className="min-w-0">
         <div className="inline-block max-w-full">
-          <h1 className="font-display text-[38px] font-bold leading-[1.05] text-slate-50">{title}</h1>
+          <h1 className="font-display text-[32px] font-bold leading-[1.05] text-slate-50">{title}</h1>
           {/* drafting-style dimension line under the title */}
           <div className="dimline" aria-hidden="true">
             <svg className="absolute left-0 top-[2px]" width="8" height="9" viewBox="0 0 8 9"><path d="M0 4.5L8 0V9Z" fill="currentColor" /></svg>

@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { AppStoreProvider, useStore } from './store/AppStore';
-import { BottomNav, EthicsGate, SystemBanners, Toasts, TopBar } from './components/Shell';
+import { EthicsGate, SystemBanners, TapSounds, Toasts, TopBar, WIDTH, ZoomOverlay } from './components/Shell';
+import { WorkbenchPage } from './features/home/WorkbenchPage';
 import { TimerPage } from './features/timer/TimerPage';
 
 const ArcadePage = lazy(() => import('./features/sim/ArcadePage').then((m) => ({ default: m.ArcadePage })));
@@ -57,9 +58,10 @@ function Screens() {
       <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full" style={{ background: 'color-mix(in srgb, var(--tint) 22%, transparent)' }} />
       <div className="absolute -right-4 top-24 h-16 w-16 rounded-full" style={{ background: 'color-mix(in srgb, var(--tint) 14%, transparent)' }} />
     </div>
-    <main className="relative mx-auto max-w-2xl px-4 pb-[calc(7.5rem+var(--safe-bottom))] pt-0">
+    <main className={`relative mx-auto px-4 pb-[calc(1rem+var(--safe-bottom))] pt-0 ${WIDTH[tab]}`}>
       <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
           <Suspense fallback={<Loading />}>
+            {tab === 'home' && <WorkbenchPage />}
             {tab === 'timer' && <TimerPage />}
             {tab === 'arcade' && <ArcadePage />}
             {tab === 'library' && <EncyclopediaPage />}
@@ -78,7 +80,8 @@ export default function App() {
       <ThemeSync />
       <TopBar />
       <Screens />
-      <BottomNav />
+      <TapSounds />
+      <ZoomOverlay />
       <Toasts />
       <SystemBanners />
       <EthicsGate />

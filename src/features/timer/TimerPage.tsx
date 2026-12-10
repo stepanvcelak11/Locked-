@@ -5,7 +5,7 @@ import { formatSolve, formatTime, relativeDay } from '../../lib/format';
 import { effectiveTime, summarize } from '../../lib/stats';
 import { sound } from '../../lib/audio';
 import { vibrate } from '../../lib/haptics';
-import { BeltBadge, Button, Card, GroupLabel, IconTile, ListGroup, ListRow, PageHeader, SectionTitle, Segmented, SelectRow, Sheet, Switch } from '../../components/ui';
+import { BeltBadge, Button, Card, GroupLabel, IconTile, ListGroup, ListRow, SectionTitle, Segmented, SelectRow, Sheet, Switch } from '../../components/ui';
 import { IOS } from '../../lib/colors';
 import { Icon, type IconName } from '../../components/Icon';
 import { TECHNIQUES } from '../../data/labels';
@@ -14,6 +14,7 @@ import { useAudioTrigger } from './useAudioTrigger';
 import { HistorySheet, SolveSheet } from './SolveEditor';
 import { shareRecord } from '../../lib/shareCard';
 import { useWakeLock } from './useWakeLock';
+import { LockShelf } from './LockShelf';
 
 type Phase = 'idle' | 'inspect' | 'holding' | 'ready' | 'running' | 'stopped';
 
@@ -238,11 +239,10 @@ export function TimerPage() {
   const pick = data.tools.find((t) => t.id === cfg.pickId);
 
   return (
-    <div>
-      <PageHeader title="Stopky" />
+    <div className="pt-1 wide:grid wide:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] wide:grid-rows-[auto_1fr] wide:items-start wide:gap-x-6">
 
       {/* What am I training on – one row, details in a sheet */}
-      <button type="button" onClick={() => setSetupOpen(true)} className="card press flex w-full items-center gap-3 px-3.5 py-3 text-left active:shadow-none">
+      <button type="button" onClick={() => setSetupOpen(true)} className="card press flex w-full items-center gap-3 px-3.5 py-3 text-left active:shadow-none wide:col-start-2 wide:row-start-1">
         <IconTile icon="lock" color={IOS.orange} size={44} />
         <span className="min-w-0 flex-1">
           <span className="block text-[12px] font-extrabold uppercase tracking-wider text-slate-500">Trénuješ na</span>
@@ -257,10 +257,10 @@ export function TimerPage() {
       </button>
 
       {/* The pad is a padlock: shackle on top, cylinder face in the middle */}
-      <div className="relative mt-[84px]">
+      <div className="relative mt-[84px] wide:sticky wide:top-[calc(var(--safe-top)+3.5rem)] wide:col-start-1 wide:row-span-2 wide:row-start-1 wide:mt-[70px] short:mt-[66px]">
       <Shackle open={phase === 'stopped'} />
       <div
-        className="no-select touch-none relative z-10 flex h-[42vh] min-h-[320px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[34px] text-white"
+        className="no-select touch-none relative z-10 flex h-[42vh] min-h-[320px] cursor-pointer short:h-[calc(100dvh-140px)] short:min-h-[200px] wide:max-h-[560px] flex-col items-center justify-center overflow-hidden rounded-[34px] text-white"
         style={{ background: padBg, boxShadow: `0 6px 0 ${padLip}` }}
         onPointerDown={onPadDown}
         onPointerUp={onPadUp}
@@ -282,6 +282,7 @@ export function TimerPage() {
           {settings.inspectionSec > 0 && <span className="rounded-full bg-white/20 px-2.5 py-1">prohlídka {settings.inspectionSec} s</span>}
           {required === 2 && <span className="rounded-full bg-white/20 px-2.5 py-1">2 prsty</span>}
         </div>
+        <div className="short:[zoom:0.66]">
         <CylinderFace phase={phase} progress={ringProgress} holdMs={settings.holdToStartMs}>
           <div className="rounded-full bg-white/20 px-3 py-0.5 text-[13px] font-extrabold uppercase tracking-wider">
             {phase === 'idle' && (last ? 'Poslední pokus' : 'Připraveno')}
@@ -306,17 +307,19 @@ export function TimerPage() {
             )}
           </div>
         </CylinderFace>
-        <div className="mt-4 text-[16px] font-bold text-white/90">
+        </div>
+        <div className="mt-4 px-4 text-center text-[16px] font-bold text-white/90 short:mt-1 short:text-[14px]">
           {phase === 'idle' && (settings.inspectionSec ? 'Klepni pro prohlídku · podrž pro start' : `Podrž ${required === 2 ? 'dvěma prsty' : 'prst'} a pusť pro start`)}
           {phase === 'inspect' && 'Podrž a pusť pro start'}
           {phase === 'holding' && 'Drž, dokud nezapadnou všechna stavítka'}
           {phase === 'ready' && 'Pusť pro start'}
           {phase === 'stopped' && 'Podrž znovu pro další pokus'}
         </div>
-        <div className="absolute bottom-3 hidden text-[12px] font-semibold text-white/70 sm:block">Na počítači: mezerník</div>
+        <div className="absolute bottom-3 hidden text-[12px] font-semibold text-white/70 [@media(hover:hover)_and_(pointer:fine)]:block">Na počítači: mezerník</div>
       </div>
       </div>
 
+      <div className="wide:col-start-2 wide:row-start-2">
       {/* A new personal record gets a share button */}
       {last && (phase === 'stopped' || phase === 'idle') && scoped.length > 1 && Number.isFinite(effectiveTime(last)) && effectiveTime(last) === stats.best && (
         <motion.button
@@ -406,6 +409,8 @@ export function TimerPage() {
           </button>
         </Card>
       )}
+
+      </div>
 
       <SetupSheet open={setupOpen} onClose={() => setSetupOpen(false)} micLevel={mic.level} micStatus={mic.status} />
 
@@ -509,16 +514,22 @@ function SetupSheet({ open, onClose, micLevel, micStatus }: { open: boolean; onC
   const tensions = data.tools.filter((t) => t.category === 'tension');
   return (
     <Sheet open={open} onClose={onClose} title="Na čem trénuješ" footer={<Button variant="brass" className="w-full" onClick={onClose}>Hotovo</Button>}>
+      {data.locks.length > 0 && (
+        <>
+          <GroupLabel>Zámek z poličky</GroupLabel>
+          <LockShelf locks={data.locks} value={cfg.lockId} onChange={(id) => setTimerConfig({ lockId: id })} />
+          {lock && (
+            <div className="-mt-0.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 text-[13px] font-semibold text-slate-400">
+              <span>
+                {lock.pins} pinů · {lock.pinConfig.filter((p) => p.type !== 'standard' && p.type !== 'unknown').length} bezpečnostních
+              </span>
+              {lock.bindingOrder.length > 0 && <span className="font-mono">pořadí {lock.bindingOrder.join('→')}</span>}
+            </div>
+          )}
+          <GroupLabel>Nástroje</GroupLabel>
+        </>
+      )}
       <ListGroup>
-        <SelectRow
-          icon="lock"
-          color={IOS.orange}
-          title="Zámek"
-          placeholder="bez zámku"
-          value={cfg.lockId ?? ''}
-          onChange={(v) => setTimerConfig({ lockId: v || null })}
-          options={data.locks.map((l) => ({ value: l.id, label: `${l.brand} ${l.name}` }))}
-        />
         <SelectRow
           icon="pick"
           color={IOS.blue}
@@ -541,15 +552,6 @@ function SetupSheet({ open, onClose, micLevel, micStatus }: { open: boolean; onC
           last
         />
       </ListGroup>
-      {lock && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-4 text-[13px] font-semibold text-slate-400">
-          <BeltBadge belt={lock.belt} size="sm" />
-          <span>
-            {lock.pins} pinů · {lock.pinConfig.filter((p) => p.type !== 'standard' && p.type !== 'unknown').length} bezpečnostních
-          </span>
-          {lock.bindingOrder.length > 0 && <span className="font-mono">pořadí {lock.bindingOrder.join('→')}</span>}
-        </div>
-      )}
       {data.locks.length === 0 && (
         <button
           className="mt-2 px-4 text-[15px] font-extrabold text-brass-500"
