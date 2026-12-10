@@ -289,7 +289,7 @@ export function TimerPage() {
       <div className="relative mt-[84px] wide:sticky wide:top-[calc(var(--safe-top)+3.5rem)] wide:col-start-1 wide:row-span-2 wide:row-start-1 wide:mt-[70px] short:mt-[66px]">
       <Shackle open={phase === 'stopped'} />
       <div
-        className="no-select touch-none relative z-10 flex h-[42vh] min-h-[320px] cursor-pointer short:h-[calc(100dvh-140px)] short:min-h-[200px] wide:max-h-[560px] flex-col items-center justify-center overflow-hidden rounded-[34px] text-white"
+        className="no-select touch-none relative z-10 flex h-[42vh] min-h-[320px] cursor-pointer wide:h-[calc(100dvh-170px)] wide:max-h-[600px] short:h-[calc(100dvh-140px)] short:min-h-[200px] flex-col items-center justify-center overflow-hidden rounded-[34px] text-white"
         style={{ background: padBg, boxShadow: `0 6px 0 ${padLip}` }}
         onPointerDown={onPadDown}
         onPointerUp={onPadUp}
