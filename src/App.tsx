@@ -9,10 +9,18 @@ const EncyclopediaPage = lazy(() => import('./features/encyclopedia/Encyclopedia
 const GearPage = lazy(() => import('./features/gear/GearPage').then((m) => ({ default: m.GearPage })));
 const StatsPage = lazy(() => import('./features/stats/StatsPage').then((m) => ({ default: m.StatsPage })));
 
+/** Lazy-page loader: four pins bouncing to the shear line. */
 function Loading() {
   return (
-    <div className="flex h-64 items-center justify-center">
-      <motion.div className="h-8 w-8 rounded-full border-2 border-brass-500 border-t-transparent" animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} />
+    <div className="flex h-64 items-end justify-center gap-2 pb-24" role="status" aria-label="Načítám">
+      {[0, 1, 2, 3].map((i) => (
+        <motion.span
+          key={i}
+          className="h-9 w-3.5 rounded-[5px] bg-brass-500 shadow-[0_3px_0_var(--tint-shade)]"
+          animate={{ y: [0, -14, 0] }}
+          transition={{ repeat: Infinity, duration: 0.7, delay: i * 0.12, ease: 'easeInOut' }}
+        />
+      ))}
     </div>
   );
 }
