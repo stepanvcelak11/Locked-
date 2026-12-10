@@ -8,6 +8,7 @@ import { SECTION } from '../../lib/colors';
 import { summarize } from '../../lib/stats';
 import { formatTime } from '../../lib/format';
 import { GUIDES } from '../../data/guides';
+import { camera, flyIn, flyOut, reducedMotion } from '../../lib/camera';
 import type { TabId, ToolProfile } from '../../types';
 
 /**
@@ -17,33 +18,15 @@ import type { TabId, ToolProfile } from '../../types';
  * board and the cutting mat are your locks and tools. The desk fills up as you do.
  */
 /* ─────────────── camera ───────────────
- * Tapping an object flies the camera into the desk towards it, and its section fades in
- * as the close-up. The desk stays mounted the whole time (only hidden while you are in a
- * section), so neither direction has to rebuild it: the flight is a compositor-only
- * transform + opacity animation that keeps running while React renders the section below. */
+ * Tapping an object moves the camera into it until the object is the page (see
+ * lib/camera). The desk stays mounted the whole time, only hidden while you are in a
+ * section, so neither direction has to rebuild it. */
 
 type Go = { tab: TabId; extra?: Omit<NavIntent, 'tab' | 'stamp'> };
 const CameraCtx = createContext<(el: HTMLElement, key: string, go: Go) => void>(() => {});
 let lastKey: string | null = null;
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const EASE_IN = 'cubic-bezier(0.5, 0, 0.25, 1)';
-const EASE_OUT = 'cubic-bezier(0.2, 0.75, 0.25, 1)';
-
-/** Transform that brings `el` to the middle of the screen. The zoom is capped: past ~2.4x
- *  the GPU would have to re-rasterise the whole desk at a huge size on the first frame. */
-function cameraTransform(scene: HTMLElement, el: Element) {
-  const S = scene.getBoundingClientRect();
-  const R = el.getBoundingClientRect();
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const s = Math.min(vw / R.width, vh / R.height, 2.4) * 0.94;
-  const tx = vw / 2 - S.left - s * (R.left + R.width / 2 - S.left);
-  const ty = vh / 2 - S.top - s * (R.top + R.height / 2 - S.top);
-  return `translate(${tx}px, ${ty}px) scale(${s})`;
-}
-
 const FROM_TAB: Partial<Record<TabId, string>> = { timer: 'timer', library: 'library', arcade: 'arcade', stats: 'stats', gear: 'gear-locks' };
-const IDENTITY = 'translate(0px, 0px) scale(1)';
+const radiusOf = (el: Element) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 12;
 
 export function WorkbenchPage({ tab }: { tab: TabId }) {
   const { data, updateSettings, navigate } = useStore();
@@ -57,8 +40,6 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
     const wrap = wrapRef.current;
     const scene = sceneRef.current;
     flying.current = false;
-    document.documentElement.style.overflow = '';
-    delete document.documentElement.dataset.fly;
     if (!wrap || !scene) return;
     scene.getAnimations().forEach((a) => a.cancel());
     wrap.removeAttribute('style');
@@ -69,27 +50,20 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
     (el: HTMLElement, key: string, go: Go) => {
       const scene = sceneRef.current;
       const wrap = wrapRef.current;
-      if (flying.current) return;
+      if (flying.current || camera.flight || camera.returning) return;
       if (!scene || !wrap || reducedMotion()) {
         navigate(go.tab, go.extra);
         return;
       }
       flying.current = true;
       lastKey = key;
-      const T = cameraTransform(scene, el);
-      // lift the desk out of the page exactly where it is, so the section can render beneath it
+      // lift the desk out of the page exactly where it is, so the section can be laid over it
       const r = wrap.getBoundingClientRect();
       Object.assign(wrap.style, { position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, margin: '0', maxWidth: 'none', zIndex: '20', pointerEvents: 'none' });
-      document.documentElement.style.overflow = 'hidden';
-      document.documentElement.dataset.fly = '';
-      const dur = 440;
-      scene.animate([{ transform: IDENTITY }, { transform: T }], { duration: dur, easing: EASE_IN, fill: 'forwards' });
-      const fade = scene.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' });
-      fade.onfinish = park;
-      // never leave the page frozen if the browser drops the animation's finish event
-      window.setTimeout(() => flying.current && park(), dur + 500);
-      // let the flight's first frames reach the compositor, then build the section underneath
-      requestAnimationFrame(() => requestAnimationFrame(() => startTransition(() => navigate(go.tab, go.extra))));
+      flyIn(scene, el, key, go.tab, radiusOf(el), () => {
+        // let the flight's first frames reach the compositor, then build the section
+        requestAnimationFrame(() => requestAnimationFrame(() => startTransition(() => navigate(go.tab, go.extra))));
+      }, park);
     },
     [navigate, park],
   );
@@ -106,30 +80,14 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
       if (!flying.current) park();
       return;
     }
-    // coming back: the desk is still here, unhide it and pull out from the object you were in
+    // coming back: the desk is still here, unhide it and pull out of the object you were in
     scene.getAnimations().forEach((a) => a.cancel());
     flying.current = false;
     wrap.removeAttribute('style');
     wrap.hidden = false;
-    document.documentElement.style.overflow = '';
-    delete document.documentElement.dataset.fly;
-    window.scrollTo(0, 0);
-    if (reducedMotion()) return;
     const key = lastKey && (lastKey.startsWith(prev) || (prev === 'gear' && lastKey.startsWith('gear'))) ? lastKey : FROM_TAB[prev];
     const el = key ? scene.querySelector(`[data-desk="${key}"]`) : null;
-    if (!el) {
-      scene.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
-      return;
-    }
-    const T = cameraTransform(scene, el);
-    scene.animate(
-      [
-        { transform: T, opacity: 0 },
-        { transform: T, opacity: 1, offset: 0.2 },
-        { transform: IDENTITY, opacity: 1 },
-      ],
-      { duration: 480, easing: EASE_OUT },
-    );
+    flyOut(scene, el, key ?? prev, el ? radiusOf(el) : 12);
   }, [tab, park]);
 
   useEffect(

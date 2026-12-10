@@ -103,6 +103,7 @@ export function TopBar() {
   return (
     <>
       <header
+        data-topbar
         className={`sticky top-0 z-30 pt-[var(--safe-top)] transition-colors duration-200 ${scrolled ? 'border-b border-edge bg-ink-950' : 'border-b border-transparent'}`}
       >
         <div className={`relative mx-auto flex h-12 items-center justify-between px-3 ${WIDTH[tab]}`}>

@@ -583,7 +583,8 @@ select.field {
 }
 
 /* Návody: the whole section is a notebook – ruled paper with a red margin line */
-:root[data-section='library'] body::before {
+:root[data-bg='library'] body::before,
+.surface[data-surface='library'] {
   --mx: max(7px, calc(50% - 24rem - 10px));
   background-image:
     linear-gradient(90deg, transparent var(--mx), rgba(236, 45, 80, 0.4) var(--mx) calc(var(--mx) + 2px), transparent calc(var(--mx) + 2px)),
@@ -666,8 +667,16 @@ select.field {
   animation: section-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 /* arriving by flight: wait until the desk has mostly faded out */
-:root[data-fly] .section-in {
-  animation-delay: 0.2s;
+/* the section page while it rides the camera: dressed in the same material as the
+   page background it lands on (the rules for each material follow) */
+.surface {
+  background-color: var(--color-ink-950);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
 }
 
 @keyframes loading-pin {
@@ -682,7 +691,8 @@ select.field {
 /* ───────── each section sits on its own desk material ─────────
    Painted once on the fixed background layer, so scrolling never repaints it. */
 /* Stopky: the vise is clamped to the wooden bench */
-:root[data-section='timer'] body::before {
+:root[data-bg='timer'] body::before,
+.surface[data-surface='timer'] {
   background-color: var(--wood-2);
   background-image:
     repeating-linear-gradient(90deg, transparent 0 158px, rgba(0, 0, 0, 0.1) 158px 160px),
@@ -691,7 +701,8 @@ select.field {
   background-size: auto;
 }
 /* Výbava: the whole wall is the pegboard */
-:root[data-section='gear'] body::before {
+:root[data-bg='gear'] body::before,
+.surface[data-surface^='gear'] {
   background-color: var(--peg);
   background-image: radial-gradient(circle, var(--peg-hole) 2.1px, transparent 2.6px);
   background-size: 24px 24px;

@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { attachSection, camera, reducedMotion } from './lib/camera';
+import type { TabId } from './types';
 import { AppStoreProvider, useStore } from './store/AppStore';
 import { EthicsGate, SystemBanners, TapSounds, Toasts, TopBar, WIDTH } from './components/Shell';
 import { WorkbenchPage } from './features/home/WorkbenchPage';
@@ -11,8 +13,7 @@ const loadStats = () => import('./features/stats/StatsPage');
 const TimerPage = lazy(() => loadTimer().then((m) => ({ default: m.TimerPage })));
 // the desk loads first; every section is fetched quietly right after, so opening one never waits
 if (typeof window !== 'undefined') {
-  // (Statistiky carry the big chart library, so they load on demand)
-  const warm = () => [loadTimer, loadLibrary, loadArcade, loadGear].forEach((f) => f().catch(() => {}));
+  const warm = () => [loadTimer, loadLibrary, loadArcade, loadGear, loadStats].forEach((f) => f().catch(() => {}));
   const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
   window.addEventListener('load', () => (ric ? ric(warm, { timeout: 2500 }) : window.setTimeout(warm, 1200)), { once: true });
 }
@@ -57,9 +58,33 @@ function ThemeSync() {
 
 function Screens() {
   const { tab } = useStore();
+  // the section on screen: while the camera pulls back to the desk, the one you left
+  const [shown, setShown] = useState<TabId>(tab);
+  const [prevTab, setPrevTab] = useState<TabId>(tab);
+  if (prevTab !== tab) {
+    setPrevTab(tab);
+    if (tab !== 'home' || reducedMotion()) setShown(tab);
+  }
+  const sec = tab !== 'home' ? tab : shown;
   useEffect(() => {
-    document.documentElement.dataset.section = tab;
+    camera.onReturnDone = () => startTransition(() => setShown('home'));
+    return () => {
+      camera.onReturnDone = null;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    html.dataset.section = tab;
+    // the background material follows once a flight has landed (camera sets it then)
+    if (!('fly' in html.dataset)) html.dataset.bg = tab;
   }, [tab]);
+  // a section built while the camera flies in joins the flight
+  useLayoutEffect(() => {
+    if (sec !== 'home' && tab === sec) attachSection(sec);
+  }, [sec, tab]);
+  const layerRef = useCallback((el: HTMLDivElement | null) => {
+    camera.layer = el;
+  }, []);
   // timer, gear and library have their own desk material as the page background
   const wash = tab === 'home' || tab === 'arcade' || tab === 'stats';
   return (
@@ -70,19 +95,21 @@ function Screens() {
     )}
     {/* the desk is never unmounted: flying into an object and back costs no rebuild */}
     <WorkbenchPage tab={tab} />
-    {tab !== 'home' && (
-      <main className={`relative mx-auto px-4 pb-[calc(1rem+var(--safe-bottom))] pt-0 ${WIDTH[tab]}`}>
-        {/* a section arrives as the close-up of the desk object the camera flew into (CSS, compositor-only) */}
-        <div key={tab} className="section-in">
-          <Suspense fallback={<Loading />}>
-            {tab === 'timer' && <TimerPage />}
-            {tab === 'arcade' && <ArcadePage />}
-            {tab === 'library' && <EncyclopediaPage />}
-            {tab === 'gear' && <GearPage />}
-            {tab === 'stats' && <StatsPage />}
-          </Suspense>
-        </div>
-      </main>
+    {sec !== 'home' && (
+      <div ref={layerRef}>
+        <main className={`relative mx-auto px-4 pb-[calc(1rem+var(--safe-bottom))] pt-0 ${WIDTH[sec]}`}>
+          {/* arriving without a flight (keyboard, deep link): a short CSS fade-in */}
+          <div key={sec} className="section-in">
+            <Suspense fallback={<Loading />}>
+              {sec === 'timer' && <TimerPage />}
+              {sec === 'arcade' && <ArcadePage />}
+              {sec === 'library' && <EncyclopediaPage />}
+              {sec === 'gear' && <GearPage />}
+              {sec === 'stats' && <StatsPage />}
+            </Suspense>
+          </div>
+        </main>
+      </div>
     )}
     </>
   );
