@@ -6,6 +6,7 @@ import type { TabId } from '../types';
 import { Button, GroupLabel, IconTile, ListGroup, ListRow, Segmented, Sheet, Switch } from './ui';
 import { IOS } from '../lib/colors';
 import type { ZoomRequest } from '../lib/zoom';
+import { layerCount } from '../lib/backstack';
 import { exportFile, importFile, solvesToCsv } from '../lib/storage';
 import { sound } from '../lib/audio';
 import { ETHICS } from '../data/library';
@@ -48,18 +49,18 @@ export function ZoomOverlay() {
     return () => window.removeEventListener('locked:zoom', on);
   }, [navigate]);
   if (!req) return null;
+  // clip-path keeps the grow animation off the layout path (no reflow per frame)
+  const r = req.rect;
+  const from = `inset(${r.top}px ${Math.max(0, window.innerWidth - r.left - r.width)}px ${Math.max(0, window.innerHeight - r.top - r.height)}px ${r.left}px round 24px)`;
+  const to = 'inset(0px 0px 0px 0px round 0px)';
   return (
     <motion.div
       aria-hidden="true"
-      className="pointer-events-none fixed z-[95]"
+      className="pointer-events-none fixed inset-0 z-[95]"
       style={{ background: req.color }}
-      initial={{ left: req.rect.left, top: req.rect.top, width: req.rect.width, height: req.rect.height, borderRadius: 24, opacity: 0.9 }}
-      animate={
-        phase === 'grow'
-          ? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight, borderRadius: 0, opacity: 1 }
-          : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight, borderRadius: 0, opacity: 0 }
-      }
-      transition={phase === 'grow' ? { duration: 0.32, ease: [0.4, 0, 0.2, 1] } : { duration: 0.28, ease: 'easeOut' }}
+      initial={{ clipPath: from, opacity: 0.9 }}
+      animate={phase === 'grow' ? { clipPath: to, opacity: 1 } : { clipPath: to, opacity: 0 }}
+      transition={phase === 'grow' ? { duration: 0.3, ease: [0.4, 0, 0.2, 1] } : { duration: 0.25, ease: 'easeOut' }}
       onAnimationComplete={() => {
         if (phase === 'grow') {
           navigate(req.tab, req.extra);
@@ -114,6 +115,26 @@ const TITLES: Record<TabId, string> = { home: 'Dílna', timer: 'Stopky', arcade:
 export function TopBar() {
   const { tab, navigate } = useStore();
   const [open, setOpen] = useState(false);
+  // Keyboard: Esc goes back (closes a sub-page, then returns to Dílna); 1–5 open sections from the desk
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (document.querySelector('[role="dialog"]')) return; // sheets handle their own keys
+      if (e.key === 'Escape') {
+        if (layerCount() > 0) history.back();
+        else if (tab !== 'home') navigate('home');
+        return;
+      }
+      if (tab === 'home') {
+        const go = (['timer', 'library', 'arcade', 'stats', 'gear'] as TabId[])[Number(e.key) - 1];
+        if (go) navigate(go);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tab, navigate]);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -124,7 +145,7 @@ export function TopBar() {
   return (
     <>
       <header
-        className={`sticky top-0 z-30 pt-[var(--safe-top)] transition-colors duration-200 ${scrolled ? 'border-b-2 border-edge bg-bar backdrop-blur-xl' : 'border-b-2 border-transparent'}`}
+        className={`sticky top-0 z-30 pt-[var(--safe-top)] transition-colors duration-200 ${scrolled ? 'border-b-2 border-edge bg-ink-950' : 'border-b-2 border-transparent'}`}
       >
         <div className={`relative mx-auto flex h-12 items-center justify-between px-3 ${WIDTH[tab]}`}>
           {tab !== 'home' ? (

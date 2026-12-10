@@ -3,12 +3,24 @@ import { lazy, Suspense, useEffect } from 'react';
 import { AppStoreProvider, useStore } from './store/AppStore';
 import { EthicsGate, SystemBanners, TapSounds, Toasts, TopBar, WIDTH, ZoomOverlay } from './components/Shell';
 import { WorkbenchPage } from './features/home/WorkbenchPage';
-import { TimerPage } from './features/timer/TimerPage';
 
-const ArcadePage = lazy(() => import('./features/sim/ArcadePage').then((m) => ({ default: m.ArcadePage })));
-const EncyclopediaPage = lazy(() => import('./features/encyclopedia/EncyclopediaPage').then((m) => ({ default: m.EncyclopediaPage })));
-const GearPage = lazy(() => import('./features/gear/GearPage').then((m) => ({ default: m.GearPage })));
-const StatsPage = lazy(() => import('./features/stats/StatsPage').then((m) => ({ default: m.StatsPage })));
+const loadTimer = () => import('./features/timer/TimerPage');
+const loadArcade = () => import('./features/sim/ArcadePage');
+const loadLibrary = () => import('./features/encyclopedia/EncyclopediaPage');
+const loadGear = () => import('./features/gear/GearPage');
+const loadStats = () => import('./features/stats/StatsPage');
+const TimerPage = lazy(() => loadTimer().then((m) => ({ default: m.TimerPage })));
+// the desk loads first; every section is fetched quietly right after, so opening one never waits
+if (typeof window !== 'undefined') {
+  // (Statistiky carry the big chart library, so they load on demand)
+  const warm = () => [loadTimer, loadLibrary, loadArcade, loadGear].forEach((f) => f().catch(() => {}));
+  const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  window.addEventListener('load', () => (ric ? ric(warm, { timeout: 2500 }) : window.setTimeout(warm, 1200)), { once: true });
+}
+const ArcadePage = lazy(() => loadArcade().then((m) => ({ default: m.ArcadePage })));
+const EncyclopediaPage = lazy(() => loadLibrary().then((m) => ({ default: m.EncyclopediaPage })));
+const GearPage = lazy(() => loadGear().then((m) => ({ default: m.GearPage })));
+const StatsPage = lazy(() => loadStats().then((m) => ({ default: m.StatsPage })));
 
 /** Lazy-page loader: four pins bouncing to the shear line. */
 function Loading() {

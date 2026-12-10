@@ -15,6 +15,7 @@ import { HistorySheet, SolveSheet } from './SolveEditor';
 import { shareRecord } from '../../lib/shareCard';
 import { useWakeLock } from './useWakeLock';
 import { LockShelf } from './LockShelf';
+import { useBackLayer } from '../../lib/backstack';
 
 type Phase = 'idle' | 'inspect' | 'holding' | 'ready' | 'running' | 'stopped';
 
@@ -53,22 +54,47 @@ export function TimerPage() {
 
   useWakeLock(phase === 'running' || phase === 'inspect' || phase === 'ready');
 
-  // ── timing loop
+  // ── timing loop: the running time is written straight into the DOM, so the
+  // page does not re-render 60× a second; inspection updates 10× a second.
+  const liveRef = useRef<HTMLDivElement>(null);
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (phase !== 'running') {
+      setArmed(false);
+      return;
+    }
+    const id = window.setTimeout(() => setArmed(true), 600);
+    return () => window.clearTimeout(id);
+  }, [phase]);
   useEffect(() => {
     if (phase !== 'running' && phase !== 'inspect') return;
     let raf = 0;
+    let lastQ = NaN;
+    let lastText = '';
     const tick = () => {
       const now = performance.now();
-      if (phaseRef.current === 'running') setDisplay(now - startAt.current);
-      else if (phaseRef.current === 'inspect') {
+      if (phaseRef.current === 'running') {
+        const el = liveRef.current;
+        if (el) {
+          const txt = settings.hideTimeWhileRunning ? '••.••' : formatTime(now - startAt.current);
+          if (txt !== lastText) {
+            el.textContent = txt;
+            lastText = txt;
+          }
+        }
+      } else if (phaseRef.current === 'inspect') {
         const left = settings.inspectionSec * 1000 - (now - inspectStart.current);
-        setInspectLeft(left);
+        const q = Math.ceil(left / 100);
+        if (q !== lastQ) {
+          lastQ = q;
+          setInspectLeft(left);
+        }
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [phase, settings.inspectionSec]);
+  }, [phase, settings.inspectionSec, settings.hideTimeWhileRunning]);
 
   // inspection beeps at 8s / 12s like WCA
   const beeped = useRef<Set<number>>(new Set());
@@ -122,10 +148,13 @@ export function TimerPage() {
     [addSolve, cfg],
   );
 
+  // Back while the clock runs stops it rather than leaving Stopky
+  useBackLayer(phase === 'running', () => stop());
+
   const mic = useAudioTrigger({
     enabled: settings.audioTrigger,
     threshold: settings.audioThreshold,
-    armed: phase === 'running' && display > 600,
+    armed,
     onTrigger: () => stop('audio'),
   });
 
@@ -425,7 +454,9 @@ export function TimerPage() {
             transition={{ duration: 0.08 }}
             onPointerDown={() => stop()}
           >
-            <div className="font-mono text-[24vw] font-black leading-none tabular text-white drop-shadow-[0_4px_0_rgba(27,21,51,0.2)]">{settings.hideTimeWhileRunning ? '••.••' : formatTime(display)}</div>
+            <div ref={liveRef} className="font-mono text-[24vw] font-black leading-none tabular text-white drop-shadow-[0_4px_0_rgba(27,21,51,0.2)]">
+              {settings.hideTimeWhileRunning ? '••.••' : '0.00'}
+            </div>
             <div className="mt-6 rounded-full bg-bad px-10 py-3.5 font-display text-xl font-semibold tracking-[0.25em] text-white shadow-[0_5px_0_#c2303d]">STOP</div>
             <div className="absolute bottom-[calc(1.5rem+var(--safe-bottom))] text-center text-sm font-bold text-white/80">
               Klepni kamkoliv – kloubem, dlaní, loktem

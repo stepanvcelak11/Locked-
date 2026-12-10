@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useStore, type ArcadeView } from '../../store/AppStore';
+import { useBackLayer } from '../../lib/backstack';
 import { GroupLabel, IconTile, PageHeader, BackButton } from '../../components/ui';
 import { Icon, type IconName } from '../../components/Icon';
 import { IOS } from '../../lib/colors';
@@ -24,6 +25,7 @@ const MODES: { id: ArcadeView; title: string; desc: string; icon: IconName; colo
 export function ArcadePage() {
   const { intent, data } = useStore();
   const [view, setView] = useState<ArcadeView | null>(null);
+  useBackLayer(view !== null, () => setView(null));
 
   useEffect(() => {
     if (intent?.tab === 'arcade' && intent.root) setView(null);

@@ -279,20 +279,29 @@
   --tint-d: #10ad9d;
 }
 
+html {
+  background-color: var(--color-ink-950);
+}
 html,
 body {
-  background-color: var(--color-ink-950);
-  /* drafting paper: fine 12px grid with a stronger 60px grid, in the section colour */
+  color: var(--color-slate-100);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+/* drafting paper: fine 12px grid with a stronger 60px grid, in the section colour.
+   A fixed layer of its own (not background-attachment: fixed), so scrolling never repaints it. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     linear-gradient(var(--grid-major) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
     linear-gradient(var(--grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
-  background-attachment: fixed;
-  color: var(--color-slate-100);
-  -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: none;
 }
 
 body {
@@ -572,7 +581,7 @@ select.field {
 }
 
 /* Návody: the whole section is a notebook – ruled paper with a red margin line */
-:root[data-section='library'] body {
+:root[data-section='library'] body::before {
   --mx: max(7px, calc(50% - 24rem - 10px));
   background-image:
     linear-gradient(90deg, transparent var(--mx), rgba(236, 45, 80, 0.4) var(--mx) calc(var(--mx) + 2px), transparent calc(var(--mx) + 2px)),
@@ -586,4 +595,31 @@ select.field {
     grid-template-columns: 1fr 1.5fr 1fr;
     grid-template-areas: 'book vise acryl' 'mat mat mat';
   }
+}
+
+/* pegboard locks sway gently (compositor-only transform) */
+@keyframes swing {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+.swing {
+  transform-origin: 50% 0;
+  animation: swing 3s ease-in-out infinite alternate;
+}
+/* acrylic lock pins hop once when the desk appears */
+@keyframes pin-pop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-7px);
+  }
+}
+.pin-pop {
+  animation: pin-pop 0.5s ease-out both;
 }

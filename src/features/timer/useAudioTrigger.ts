@@ -68,7 +68,11 @@ export function useAudioTrigger(opts: { enabled: boolean; threshold: number; arm
           if (optsRef.current.armed && lvl >= optsRef.current.threshold) {
             optsRef.current.onTrigger();
           }
-          if (++frame % 2 === 0) setLevel(peakHold.current);
+          // the meter only needs ~10 updates a second, and only when it visibly moves
+          if (++frame % 6 === 0) {
+            const q = Math.round(peakHold.current * 40) / 40;
+            setLevel((prev) => (prev === q ? prev : q));
+          }
           rafRef.current = requestAnimationFrame(loop);
         };
         loop();

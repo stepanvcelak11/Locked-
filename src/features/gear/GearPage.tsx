@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useStore } from '../../store/AppStore';
 import type { Belt, LockFormFactor, LockItem, Mechanism, ToolCategory, ToolItem, ToolProfile, ToolThickness, WrenchPosition } from '../../types';
-import { BELTS, beltRank, FORM_FACTORS, MECHANISMS, PIN_TYPES, THICKNESSES, TOOL_CATEGORIES, TOOL_PROFILES, thicknessLabel } from '../../data/labels';
+import { BELTS, beltOf, beltRank, FORM_FACTORS, MECHANISMS, PIN_TYPES, THICKNESSES, TOOL_CATEGORIES, TOOL_PROFILES, thicknessLabel } from '../../data/labels';
 import { LockArt } from '../../components/svg/LockArt';
 import { BeltBadge, Button, Card, Chip, Empty, Field, GroupLabel, ListGroup, PageHeader, Segmented, Sheet, Switch } from '../../components/ui';
 import { Icon } from '../../components/Icon';
@@ -60,30 +60,24 @@ function LockVault() {
     return m;
   }, [data.locks, data.solves]);
 
-  // grouped by belt, easiest first – reads like a ladder you climb
-  const groups = useMemo(
-    () =>
-      BELTS.map((b) => ({ belt: b, locks: data.locks.filter((l) => l.belt === b.id).sort((a, c) => `${a.brand}${a.name}`.localeCompare(`${c.brand}${c.name}`)) })).filter(
-        (g) => g.locks.length,
-      ),
+  // one board, easiest belt first – reads like a ladder you climb (and fits one screen)
+  const sorted = useMemo(
+    () => [...data.locks].sort((a, c) => beltRank(a.belt) - beltRank(c.belt) || `${a.brand}${a.name}`.localeCompare(`${c.brand}${c.name}`)),
     [data.locks],
   );
 
   return (
     <div>
-      <NextLockCard onAdd={(c) => setEdit({ ...emptyLock(), brand: c.brand, name: c.name, belt: c.belt, pins: c.pins, mechanism: c.mechanism, formFactor: c.formFactor, keyway: c.keyway ?? '', notes: c.security })} />
       {data.locks.length === 0 ? (
         <Empty icon="lock" title="Sbírka je prázdná">
           Přidej svůj první zámek – můžeš u něj sledovat časy i pořadí stavítek.
         </Empty>
       ) : (
-        groups.map((g) => (
-          <div key={g.belt.id}>
-            <GroupLabel dot={g.belt.color}>{g.belt.label} pás</GroupLabel>
-            {/* the collection hangs on a pegboard, like a collector's wall */}
-            <div className="pegboard grid grid-cols-3 gap-x-2 wide:grid-cols-5 gap-y-3 rounded-[24px] border-2 border-[var(--peg-edge)] px-2 pb-3 pt-2 shadow-[0_3px_0_var(--peg-edge)]">
-              {g.locks.map((l, i) => {
+            /* the collection hangs on a pegboard, like a collector's wall */
+            <div className="pegboard mt-3 grid grid-cols-3 gap-x-2 gap-y-3 rounded-[24px] border-2 border-[var(--peg-edge)] px-2 pb-3 pt-2 shadow-[0_3px_0_var(--peg-edge)] wide:grid-cols-5">
+              {sorted.map((l, i) => {
                 const st = stats.get(l.id)!;
+                const belt = beltOf(l.belt);
                 const opened = Number.isFinite(st.best);
                 return (
                   <button key={l.id} type="button" onClick={() => setOpenId(l.id)} className="group flex min-w-0 flex-col items-center text-center">
@@ -100,7 +94,7 @@ function LockVault() {
                       {l.photo ? (
                         <span className="relative block">
                           <img src={l.photo} alt="" className="mx-auto h-[84px] w-[72px] rounded-[16px] border-2 border-white object-cover shadow-[0_3px_0_rgba(27,21,51,0.2)]" />
-                          <span className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-white" style={{ background: g.belt.color }} />
+                          <span className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-white" style={{ background: belt.color }} />
                         </span>
                       ) : (
                         <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} open={opened} className="mx-auto h-[88px] w-[72px] drop-shadow-[0_3px_0_rgba(27,21,51,0.18)]" />
@@ -111,18 +105,30 @@ function LockVault() {
                         {l.favorite && <Icon name="star" size={10} className="-mt-0.5 mr-0.5 inline fill-brass-400 text-brass-400" />}
                         {l.brand} {l.name}
                       </span>
-                      <span className={`stamp mt-0.5 block text-[12px] ${opened ? 'text-slate-200' : 'text-slate-500'}`}>{opened ? formatTime(st.best) : 'zatím zavřený'}</span>
+                      <span className={`stamp mt-0.5 flex items-center justify-center gap-1 text-[12px] ${opened ? 'text-slate-200' : 'text-slate-500'}`}>
+                        <span className="h-2 w-2 shrink-0 rounded-full border border-black/15" style={{ background: belt.color }} title={`${belt.label} pás`} />
+                        {opened ? formatTime(st.best) : 'zavřený'}
+                      </span>
                     </span>
                   </button>
                 );
               })}
+              {/* an empty hook: add a lock right on the board */}
+              <button type="button" onClick={() => setEdit(emptyLock())} className="flex min-w-0 flex-col items-center text-center" aria-label="Přidat zámek">
+                <span className="relative z-10 h-3.5 w-3.5 rounded-full border-2 border-[#7d8594] bg-[#d5dae3]" />
+                <span className="mt-2 flex h-[88px] w-[72px] items-center justify-center rounded-[18px] border-[3px] border-dashed border-[var(--peg-edge)] bg-white/30 text-[var(--peg-edge)]">
+                  <Icon name="plus" size={28} strokeWidth={3} />
+                </span>
+                <span className="mt-1.5 rounded-[12px] bg-brass-500 px-2.5 py-1 text-[12px] font-extrabold text-white shadow-[0_2px_0_var(--tint-shade)]">Přidat</span>
+              </button>
             </div>
-          </div>
-        ))
       )}
-      <Button variant="brass" size="lg" icon="plus" className="mt-5 w-full" onClick={() => setEdit(emptyLock())}>
-        Přidat zámek
-      </Button>
+      {data.locks.length === 0 && (
+        <Button variant="brass" size="lg" icon="plus" className="mt-4 w-full" onClick={() => setEdit(emptyLock())}>
+          Přidat zámek
+        </Button>
+      )}
+      <NextLockCard onAdd={(c) => setEdit({ ...emptyLock(), brand: c.brand, name: c.name, belt: c.belt, pins: c.pins, mechanism: c.mechanism, formFactor: c.formFactor, keyway: c.keyway ?? '', notes: c.security })} />
       <LockDetail
         lock={data.locks.find((l) => l.id === openId) ?? null}
         onClose={() => setOpenId(null)}
@@ -815,6 +821,7 @@ function CatalogSheet({ open, onClose, onPick }: { open: boolean; onClose: () =>
 /** "Where next": recommends the next belt's locks from what the user can already open. */
 function NextLockCard({ onAdd }: { onAdd: (c: CatalogLock) => void }) {
   const { data } = useStore();
+  const [open, setOpen] = useState(false);
   const rec = useMemo(() => {
     const opens = (id: string) => data.solves.filter((s) => s.lockId === id && s.penalty !== 'DNF').length;
     const mastered = data.locks.filter((l) => opens(l.id) >= 3);
@@ -844,12 +851,26 @@ function NextLockCard({ onAdd }: { onAdd: (c: CatalogLock) => void }) {
 
   if (!rec.picks.length && !rec.almost) return null;
   const levelBelt = rec.level >= 0 ? BELTS[rec.level] : null;
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="card press mt-4 flex w-full items-center gap-3 px-4 py-3 text-left active:shadow-none">
+        <Icon name="sparkles" size={22} strokeWidth={2.4} className="shrink-0 text-brass-500" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-[19px] font-semibold leading-tight text-slate-50">Kam dál?</span>
+          <span className="block truncate text-[13px] font-semibold text-slate-400">
+            {rec.almost ? `${rec.almost.brand} ${rec.almost.name}: ještě ${rec.almostLeft}× otevřít` : `${rec.picks.length} tipy na další zámek`}
+          </span>
+        </span>
+        <Icon name="chevronDown" size={18} strokeWidth={3} className="shrink-0 text-slate-500" />
+      </button>
+    );
   return (
-    <div className="card mb-2 overflow-hidden">
+    <div className="card mt-4 overflow-hidden">
       <div className="px-4 pb-2 pt-3.5" style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--tint) 14%, transparent), transparent)' }}>
-        <div className="flex items-center gap-2 font-display text-[22px] font-semibold text-slate-50">
-          <Icon name="sparkles" size={22} strokeWidth={2.4} className="text-brass-500" /> Kam dál?
-        </div>
+        <button type="button" onClick={() => setOpen(false)} className="flex w-full items-center gap-2 text-left font-display text-[22px] font-semibold text-slate-50">
+          <Icon name="sparkles" size={22} strokeWidth={2.4} className="text-brass-500" /> <span className="flex-1">Kam dál?</span>
+          <Icon name="chevronDown" size={18} strokeWidth={3} className="rotate-180 text-slate-500" />
+        </button>
         <p className="mt-0.5 text-[13px] font-semibold leading-snug text-slate-400">
           {levelBelt && rec.best
             ? `Zvládáš ${levelBelt.label.toLowerCase()} pás (${rec.best.brand} ${rec.best.name}). ${rec.sameLevel ? 'Na stejné úrovni můžeš zkusit:' : rec.picks.length ? 'Další krok:' : ''}`

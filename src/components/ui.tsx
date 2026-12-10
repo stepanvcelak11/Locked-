@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
+import { useBackLayer } from '../lib/backstack';
 import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import type { Belt } from '../types';
@@ -171,6 +172,8 @@ export function Sheet({
   footer?: ReactNode;
   tall?: boolean;
 }) {
+  // the phone's Back closes the sheet instead of leaving the page
+  useBackLayer(open, onClose);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -192,7 +195,7 @@ export function Sheet({
           // stop catching taps the moment the sheet starts closing, even if the exit animation never reports completion
           exit={{ opacity: 0, pointerEvents: 'none' }}
         >
-          <div className="absolute inset-0 bg-[#1b1533]/45 backdrop-blur-[2px]" onClick={onClose} />
+          <div className="absolute inset-0 bg-[#1b1533]/50" onClick={onClose} />
           <motion.div
             role="dialog"
             aria-modal="true"

@@ -102,7 +102,10 @@ export function WorkbenchPage() {
           </DeskItem>
         </div>
       </div>
-      <p className="mt-3 text-center font-hand short:hidden text-[19px] text-slate-400">klepni na cokoli na stole</p>
+      <p className="mt-3 text-center font-hand text-[19px] text-slate-400 short:hidden">
+        klepni na cokoli na stole
+        <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline"> · klávesy 1–5, Esc zpět</span>
+      </p>
     </div>
   );
 }
@@ -205,17 +208,15 @@ function WallBoard({ locks }: { locks: { id: string; formFactor: Parameters<type
           </span>
         ))}
       {shown.map((l, i) => (
-        <motion.span
+        <span
           key={l.id}
-          className={`relative flex w-[46px] shrink-0 flex-col items-center wide:w-[56px] roomy:w-[84px] ${i >= 4 ? 'hidden wide:flex' : ''}`}
-          style={{ transformOrigin: '50% 0%' }}
-          animate={{ rotate: [0, i % 2 ? 3 : -3, 0] }}
-          transition={{ duration: 3 + i * 0.4, repeat: Infinity, ease: 'easeInOut' }}
+          className={`swing relative flex w-[46px] shrink-0 flex-col items-center wide:w-[56px] roomy:w-[84px] ${i >= 4 ? 'hidden wide:flex' : ''}`}
+          style={{ animationDuration: `${3 + i * 0.4}s`, animationDirection: i % 2 ? 'reverse' : 'normal' }}
         >
           <span className="h-2.5 w-2.5 rounded-full bg-[#7d8594] shadow-[inset_0_-2px_0_rgba(0,0,0,0.25)]" />
           <span className="h-2 w-[3px] bg-[#9aa1ad]" />
           <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} open={l.open} className="-mt-0.5 h-[64px] roomy:h-[110px] w-full drop-shadow-[0_3px_0_rgba(27,21,51,0.2)]" />
-        </motion.span>
+        </span>
       ))}
     </div>
   );
@@ -374,11 +375,11 @@ function AcrylicLock() {
         {keys.map((k, i) => {
           const x = 20 + i * 18;
           return (
-            <motion.g key={i} animate={{ y: [0, -5, 0] }} transition={{ duration: 1.6, delay: i * 0.22, repeat: Infinity, ease: 'easeInOut' }}>
+            <g key={i} className="pin-pop" style={{ animationDelay: `${0.15 + i * 0.12}s` }}>
               <path d={`M${x + 5} 10l-4 3 8 3-8 3 8 3-4 3`} fill="none" stroke="#7d8594" strokeWidth="1.4" />
               <rect x={x} y={26} width={10} height={22} rx={2.5} fill="#b9c0cc" stroke="#7d8594" strokeWidth="1" />
               <path d={`M${x} 49h10v${k}l-5 4-5-4z`} fill="#f2b437" stroke="#b07a12" strokeWidth="1" />
-            </motion.g>
+            </g>
           );
         })}
         <line x1="12" x2="108" y1="64" y2="64" stroke="#ec2d6a" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.8" />

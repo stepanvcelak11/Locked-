@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useStore } from '../../store/AppStore';
+import { useBackLayer } from '../../lib/backstack';
 import { BeltBadge, Button, Card, Chip, GroupLabel, IconTile, ListGroup, ListRow, PageHeader, SectionTitle, Segmented, SelectRow, BackButton } from '../../components/ui';
 import { Icon, isIconName, type IconName } from '../../components/Icon';
 import { BELTS } from '../../data/labels';
@@ -39,6 +40,14 @@ const PATH: { ref: string; title: string; sub: string }[] = [
   { ref: 'g:spools', title: 'Spool a falešné otevření', sub: 'První bezpečnostní stavítka' },
 ];
 
+type LibTab = 'start' | 'guides' | 'manual' | 'help';
+const LIB_TABS: { id: LibTab; label: string }[] = [
+  { id: 'start', label: 'Začátek' },
+  { id: 'guides', label: 'Postupy' },
+  { id: 'manual', label: 'Příručka' },
+  { id: 'help', label: 'Pomoc' },
+];
+
 const DONE_KEY = 'locked.read';
 function loadDone(): string[] {
   try {
@@ -52,6 +61,22 @@ export function EncyclopediaPage() {
   const { intent, consumeIntent } = useStore();
   const [section, setSection] = useState<string | null>(null);
   const [done, setDone] = useState<string[]>(loadDone);
+  // Back closes a guide or a problem before it leaves Návody
+  useBackLayer(section !== null, () => setSection(null));
+  // the index is split into four short tabs, so nothing needs long scrolling
+  const [libTab, setLibTabState] = useState<LibTab>(() => {
+    const saved = sessionStorage.getItem('locked.libtab') as LibTab | null;
+    if (saved && LIB_TABS.some((t) => t.id === saved)) return saved;
+    return PATH.every((p) => loadDone().includes(p.ref)) ? 'guides' : 'start';
+  });
+  const setLibTab = (t: LibTab) => {
+    setLibTabState(t);
+    try {
+      sessionStorage.setItem('locked.libtab', t);
+    } catch {
+      /* private mode */
+    }
+  };
 
   const markDone = (ref: string) =>
     setDone((d) => {
@@ -67,7 +92,10 @@ export function EncyclopediaPage() {
 
   useEffect(() => {
     if (intent?.tab === 'library' && (intent.library || intent.root)) {
-      setSection(intent.root ? null : intent.library!);
+      if (intent.library === 'help') {
+        setSection(null);
+        setLibTab('help');
+      } else setSection(intent.root ? null : intent.library!);
       consumeIntent();
     }
   }, [intent, consumeIntent]);
@@ -83,7 +111,7 @@ export function EncyclopediaPage() {
   if (guide) return <GuideView guide={guide} onBack={() => setSection(null)} onDone={() => markDone(`g:${guide.id}`)} />;
   if (section === 'help') return <HelpIndex onBack={() => setSection(null)} onOpen={(id) => setSection(`help:${id}`)} />;
   const problem = section?.startsWith('help:') ? PROBLEMS.find((p) => p.id === section.slice(5)) : undefined;
-  if (problem) return <ProblemView problem={problem} onBack={() => setSection('help')} onGuide={(id) => setSection(`g:${id}`)} />;
+  if (problem) return <ProblemView problem={problem} onBack={() => setSection(null)} onGuide={(id) => setSection(`g:${id}`)} />;
 
   if (!cur) {
     const doneCount = PATH.filter((p) => done.includes(p.ref)).length;
@@ -91,8 +119,10 @@ export function EncyclopediaPage() {
     return (
       <motion.div key="index" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         <PageHeader title="Návody" subtitle="Od úplných začátků po bezpečnostní stavítka" />
+        <Segmented<LibTab> className="mb-4" value={libTab} onChange={setLibTab} options={LIB_TABS} />
 
         {/* Beginner path: a little trail of stops */}
+        {libTab === 'start' && (
         <div className="paper relative rounded-[22px] shadow-[0_4px_0_rgba(27,21,51,0.18)]">
           <span className="tape -top-2.5 left-8 rotate-[-6deg]" />
           <span className="tape -top-2 right-6 rotate-[5deg]" style={{ width: 56 }} />
@@ -140,22 +170,24 @@ export function EncyclopediaPage() {
           </div>
         </div>
 
-        <GroupLabel>Něco nejde?</GroupLabel>
-        <ListGroup>
-          {PROBLEMS.slice(0, 4).map((p) => (
-            <ListRow key={p.id} icon={p.icon} color={p.color} title={p.title} onClick={() => setSection(`help:${p.id}`)} />
-          ))}
-          <ListRow icon="help" color={IOS.gray} title={`Všechny problémy (${PROBLEMS.length})`} sub="Co dělat, když to nejde" onClick={() => setSection('help')} last />
-        </ListGroup>
+        )}
 
-        <GroupLabel>Návody krok za krokem</GroupLabel>
-        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 scrollbar-none">
+        {libTab === 'help' && (
+          <ListGroup>
+            {PROBLEMS.map((p, k) => (
+              <ListRow key={p.id} icon={p.icon} color={p.color} title={p.title} onClick={() => setSection(`help:${p.id}`)} last={k === PROBLEMS.length - 1} />
+            ))}
+          </ListGroup>
+        )}
+
+        {libTab === 'guides' && (
+        <div className="grid grid-cols-2 gap-3 wide:grid-cols-3">
           {GUIDES.map((g, gi) => (
             <button
               key={g.id}
               type="button"
               onClick={() => setSection(`g:${g.id}`)}
-              className="press relative mb-1.5 flex w-[44%] min-w-[150px] shrink-0 snap-start flex-col overflow-hidden rounded-[24px] p-3.5 text-left text-white"
+              className="press relative mb-1.5 flex min-h-[150px] flex-col overflow-hidden rounded-[24px] p-3.5 text-left text-white"
               style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${g.color} 85%, #fff), ${g.color})`, boxShadow: `0 5px 0 color-mix(in srgb, ${g.color} 65%, #1b1533)`, rotate: `${gi % 2 ? 1.2 : -1.2}deg`, marginTop: 10 }}
             >
               <span aria-hidden="true" className="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/15" />
@@ -176,14 +208,16 @@ export function EncyclopediaPage() {
           ))}
         </div>
 
-        <GroupLabel>Příručka</GroupLabel>
+        )}
+
+        {libTab === 'manual' && (
         <div className="grid grid-cols-2 gap-2.5 wide:grid-cols-3">
           {SECTIONS.map((sec) => (
             <button
               key={sec.id}
               type="button"
               onClick={() => setSection(sec.id)}
-              className="card press relative flex min-h-[128px] flex-col items-start p-3 text-left active:shadow-none"
+              className="card press relative flex min-h-[112px] flex-col items-start p-3 text-left active:shadow-none"
             >
               <IconTile icon={sec.icon} color={sec.color} size={42} />
               <span className="mt-2.5 font-display text-[17px] font-semibold leading-tight text-slate-50">{sec.title}</span>
@@ -196,6 +230,7 @@ export function EncyclopediaPage() {
             </button>
           ))}
         </div>
+        )}
       </motion.div>
     );
   }

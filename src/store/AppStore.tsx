@@ -5,6 +5,7 @@ import { uid } from '../lib/id';
 import { BADGES, earnedBadges } from '../lib/badges';
 import { sound } from '../lib/audio';
 import { setHapticsEnabled } from '../lib/haptics';
+import { dropLayers } from '../lib/backstack';
 import { createDefaultData } from '../data/defaults';
 import { todayKey } from '../lib/random';
 
@@ -138,8 +139,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const navigate = useCallback((t: TabId, extra?: Omit<NavIntent, 'tab' | 'stamp'>) => {
     // Leaving the desk pushes a history entry, so the phone's back gesture returns to Dílna.
     const cur = location.hash.replace('#', '') || 'home';
+    // open sheets and sub-pages of the section we leave hold history entries too
+    const layers = t !== cur ? dropLayers() : 0;
     if (t === 'home' && cur !== 'home' && history.state?.fromHome) {
-      history.back();
+      history.go(-(layers + 1));
     } else if (t !== cur) {
       if (cur === 'home') history.pushState({ fromHome: true }, '', `#${t}`);
       else history.replaceState(history.state, '', `#${t}`);
