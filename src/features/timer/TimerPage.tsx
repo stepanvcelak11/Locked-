@@ -9,7 +9,7 @@ import { BeltBadge, Button, Card, GroupLabel, IconTile, ListGroup, ListRow, Page
 import { IOS } from '../../lib/colors';
 import { Icon, type IconName } from '../../components/Icon';
 import { TECHNIQUES } from '../../data/labels';
-import type { Penalty, SolveRecord, Technique } from '../../types';
+import type { Penalty, SolveRecord, Technique, ToolItem } from '../../types';
 import { useAudioTrigger } from './useAudioTrigger';
 import { HistorySheet, SolveSheet } from './SolveEditor';
 import { shareRecord } from '../../lib/shareCard';
@@ -489,6 +489,14 @@ function QuickStat({ label, value, icon, color }: { label: string; value: string
   );
 }
 
+function techniqueFor(t: ToolItem): Technique {
+  if (t.profile === 'snap-gun' || t.profile === 'e-pick') return 'Gun';
+  if (t.profile === 'bump-key') return 'Bumping';
+  if (t.profile === 'bypass-shim' || t.profile === 'comb-pick') return 'Bypass';
+  if (t.category === 'rake' || t.profile === 'wafer-jiggler') return 'Raking';
+  return 'SPP';
+}
+
 /** Lock, tools, technique and the microphone stop – everything that is set once per session. */
 function SetupSheet({ open, onClose, micLevel, micStatus }: { open: boolean; onClose: () => void; micLevel: number; micStatus: string }) {
   const { data, setTimerConfig, updateSettings, navigate } = useStore();
@@ -513,8 +521,12 @@ function SetupSheet({ open, onClose, micLevel, micStatus }: { open: boolean; onC
           color={IOS.blue}
           title="Planžeta"
           value={cfg.pickId ?? ''}
-          onChange={(v) => setTimerConfig({ pickId: v || null })}
-          options={picks.map((t) => ({ value: t.id, label: `${t.name} · ${t.kit ? `sada ${t.manufacturer}` : `${t.thickness}"`}` }))}
+          onChange={(v) => {
+            // picking a tool also picks the matching technique (gun → Pistole, rake → Raking…)
+            const t = data.tools.find((x) => x.id === v);
+            setTimerConfig(t ? { pickId: v, technique: techniqueFor(t) } : { pickId: null });
+          }}
+          options={picks.map((t) => ({ value: t.id, label: t.profile === 'snap-gun' || t.profile === 'e-pick' ? t.name : `${t.name} · ${t.kit ? `sada ${t.manufacturer}` : `${t.thickness}"`}` }))}
         />
         <SelectRow
           icon="tension"

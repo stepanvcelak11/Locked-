@@ -476,7 +476,7 @@ function Arsenal() {
                       {t.position !== 'n/a' && <span className="rounded-md bg-azure-400/15 px-1.5 py-0.5 text-[10px] font-bold text-azure-400">{t.position}</span>}
                     </div>
                     <div className="mt-2 flex items-center justify-between text-[11px]">
-                      <span className="rounded-md bg-well px-2 py-0.5 font-mono text-steel-300">{thicknessLabel(t.thickness)}</span>
+                      <span className="rounded-md bg-well px-2 py-0.5 font-mono text-steel-300">{t.profile === 'snap-gun' || t.profile === 'e-pick' ? 'pistole' : thicknessLabel(t.thickness)}</span>
                       <span className="font-bold text-slate-500">
                         {u ? `${u.count}× · PB ${formatTime(u.best, { dnfLabel: '—' })}` : 'nepoužito'}
                       </span>

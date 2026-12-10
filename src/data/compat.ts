@@ -41,6 +41,8 @@ export const COMPAT: Record<ToolProfile, { fit: Row; note?: string }> = {
   'key-extractor': { fit: {}, note: 'Na vytažení úlomku klíče nebo planžety, ne na otevírání.' },
   'comb-pick': { fit: { 'pin-tumbler': 1 }, note: 'Jen levné zámky s krátkými stavítky.' },
   'bump-key': { fit: { 'pin-tumbler': 1 }, note: 'Musí odpovídat profilu zámku; anti-bump stavítka ho zastaví.' },
+  'snap-gun': { fit: { 'pin-tumbler': 1 }, note: 'Jen stavítkové zámky. Spooly a přesné zámky ji často zastaví a tvrdé rány mohou zámek poškodit.' },
+  'e-pick': { fit: { 'pin-tumbler': 1, wafer: 1 }, note: 'Funguje jako hrábě na motor: levné zámky rychle, bezpečnostní stavítka spíš ne.' },
   other: { fit: {} },
 } as Record<ToolProfile, { fit: Row; note?: string }>;
 

@@ -95,7 +95,7 @@ export function Segmented<T extends string>({
             key={o.id}
             type="button"
             onClick={() => onChange(o.id)}
-            className={`relative z-10 flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl font-extrabold ${size === 'sm' ? 'px-2 py-1 text-[12px]' : 'px-3 py-2 text-[14px]'} transition-colors ${
+            className={`relative z-10 flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl font-extrabold ${size === 'sm' ? 'px-2 py-1 text-[12px]' : 'px-2 py-2 text-[14px]'} transition-colors ${
               active ? 'text-white' : 'text-slate-400'
             }`}
           >

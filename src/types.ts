@@ -73,6 +73,8 @@ export type ToolProfile =
   | 'key-extractor'
   | 'comb-pick'
   | 'bump-key'
+  | 'snap-gun'
+  | 'e-pick'
   | 'other';
 
 export type ToolThickness = '0.015' | '0.018' | '0.020' | '0.022' | '0.025' | '0.030' | '0.035' | '0.040' | '0.050' | '0.062';
@@ -95,7 +97,7 @@ export interface ToolItem {
   createdAt: number;
 }
 
-export type Technique = 'SPP' | 'Raking' | 'Bumping' | 'Bypass';
+export type Technique = 'SPP' | 'Raking' | 'Bumping' | 'Bypass' | 'Gun';
 
 export type Penalty = 'none' | '+2' | 'DNF';
 

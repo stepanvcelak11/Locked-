@@ -29,7 +29,7 @@ function wave(n: number, len: number, up: number, down: number, start = 2, tail 
   return d;
 }
 
-type Tip = { stroke?: string; fill?: string; w?: number; key?: boolean; sheet?: boolean };
+type Tip = { stroke?: string; fill?: string; w?: number; key?: boolean; sheet?: boolean; gun?: boolean };
 
 const TIPS: Record<string, Tip> = {
   'short-hook': { stroke: 'M0 0H15Q19.5 0 19.8 -4L20 -5.6' },
@@ -54,6 +54,8 @@ const TIPS: Record<string, Tip> = {
   'disc-pick': { stroke: 'M0 0H17', fill: 'M16 -3.6H18.4V-1.2H22V1.2H18.4V3.6H16Z' },
   'tubular-pick': { fill: 'M0 -5H20V5H0ZM20 -4.4H22.4V-3.4H20ZM20 -2.2H22.8V-1.2H20ZM20 0H22.2V1H20ZM20 2.2H22.6V3.2H20Z' },
   'bypass-shim': { sheet: true },
+  'snap-gun': { stroke: 'M0 0H21', w: 2.4, gun: true },
+  'e-pick': { stroke: 'M0 0H20Q21.5 0 21.6 -1.6', w: 2.4, gun: true },
   other: { stroke: 'M0 0H18Q20.5 0 20.6 -2.6' },
 };
 
@@ -89,6 +91,65 @@ function KeyTool({ profile }: { profile: ToolProfile }) {
       <circle cx={30} cy={28} r={6} fill="var(--color-well)" />
       <path d={blade} fill={STEEL} />
       <line x1={78} x2={168} y1={31} y2={31} stroke={STEEL_DARK} strokeWidth={1} opacity={0.6} />
+    </g>
+  );
+}
+
+/**
+ * Pick guns, drawn from product photos. Snap gun: a pistol body with a long
+ * trigger lever in front of the grip, a thumbwheel that sets the strike force
+ * and a thin needle clamped at the front. E-pick: a drill-like body with a
+ * battery under the grip and a vibrating needle in a small chuck.
+ */
+function GunTool({ profile }: { profile: ToolProfile }) {
+  const BODY = '#2f343c';
+  if (profile === 'snap-gun') {
+    return (
+      <g>
+        {/* grip */}
+        <path d="M54 24L40 52Q39 55 43 55H58Q61 55 62 52L74 24Z" fill={BODY} />
+        {[0, 1, 2].map((i) => (
+          <line key={i} x1={51 - i * 3} x2={66 - i * 3} y1={32 + i * 7} y2={32 + i * 7} stroke="#fff" strokeOpacity={0.12} strokeWidth={1.4} />
+        ))}
+        {/* trigger lever, squeezed towards the grip */}
+        <path d="M86 24L80 50Q79 54 83 54H86Q89 54 89.5 50L94 24Z" fill={STEEL} stroke={STEEL_DARK} strokeWidth={0.6} />
+        {/* body */}
+        <rect x={30} y={10} width={124} height={16} rx={6} fill={BODY} />
+        <rect x={36} y={12.5} width={110} height={2.4} rx={1.2} fill="#fff" opacity={0.12} />
+        {/* strike-force thumbwheel */}
+        <circle cx={40} cy={10} r={7} fill={STEEL} stroke={STEEL_DARK} strokeWidth={0.8} />
+        {[-4, -1.5, 1, 3.5].map((d) => (
+          <line key={d} x1={40 + d} x2={40 + d} y1={4} y2={16} stroke={STEEL_DARK} strokeWidth={0.6} />
+        ))}
+        {/* needle clamp + needle */}
+        <rect x={152} y={12} width={12} height={12} rx={2} fill={STEEL} stroke={STEEL_DARK} strokeWidth={0.6} />
+        <circle cx={158} cy={15} r={1.6} fill={STEEL_DARK} />
+        <path d="M164 17H236V19.4H164Z" fill={STEEL} />
+      </g>
+    );
+  }
+  return (
+    <g>
+      {/* grip with battery pack */}
+      <path d="M72 26L64 48H96L100 26Z" fill={BODY} />
+      <rect x={56} y={46} width={46} height={9} rx={3} fill="#1d2026" />
+      <rect x={60} y={48.5} width={10} height={2.4} rx={1} fill="#21A44A" />
+      {/* power button */}
+      <rect x={100} y={28} width={5} height={9} rx={2.2} fill="#ff4757" />
+      {/* body */}
+      <rect x={24} y={8} width={128} height={20} rx={10} fill={BODY} />
+      <rect x={30} y={11} width={112} height={2.6} rx={1.3} fill="#fff" opacity={0.12} />
+      <rect x={110} y={8} width={6} height={20} fill="#4a5cff" opacity={0.9} />
+      {[0, 1, 2].map((i) => (
+        <line key={i} x1={34 + i * 6} x2={34 + i * 6} y1={14} y2={24} stroke="#fff" strokeOpacity={0.15} strokeWidth={2} />
+      ))}
+      {/* chuck + needle */}
+      <path d="M152 11H162L166 14V22L162 25H152Z" fill={STEEL} stroke={STEEL_DARK} strokeWidth={0.6} />
+      <path d="M166 17H234Q236 17 236 15V14.6" fill="none" stroke={STEEL} strokeWidth={2.4} strokeLinecap="round" />
+      {/* vibration marks */}
+      {[0, 1].map((i) => (
+        <path key={i} d={`M${224 - i * 6} ${9 - i * 2}q3 -3 6 0M${224 - i * 6} ${27 + i * 2}q3 3 6 0`} fill="none" stroke="#4a5cff" strokeWidth={1.2} strokeLinecap="round" opacity={0.7 - i * 0.3} />
+      ))}
     </g>
   );
 }
@@ -163,6 +224,13 @@ export function ToolArt({ profile, className = '', variant = 'full' }: { profile
     return (
       <svg viewBox="0 0 196 56" className={className} aria-hidden="true">
         <KeyTool profile={profile} />
+      </svg>
+    );
+  }
+  if (tip.gun) {
+    return (
+      <svg viewBox="0 0 252 58" className={className} aria-hidden="true">
+        <GunTool profile={profile} />
       </svg>
     );
   }
@@ -325,6 +393,45 @@ export function ToolMotionDemo({ guide }: { guide: ToolGuide }) {
         </motion.g>
         <rect x={20} y={88} width={14} height={8} fill="#cbd5e1" />
         <Caption>zasunout, zakousnout do zubů klíče, vytáhnout</Caption>
+      </svg>
+    );
+  }
+  if (guide.motion === 'snap' || guide.motion === 'vibrate') {
+    const snap = guide.motion === 'snap';
+    // snap: one sharp strike – key pins barely move, the top pins fly over the shear line, then the plug turns
+    const T = { repeat: Infinity, duration: snap ? 2.6 : 3, ease: 'easeOut' as const, times: [0, 0.3, 0.42, 0.48, 0.62, 0.9, 1] };
+    return (
+      <svg viewBox="0 0 200 120" className="h-full w-full">
+        <rect x={30} y={10} width={164} height={96} rx={8} fill={C.housing} stroke={C.housingStroke} />
+        <rect x={34} y={52} width={156} height={50} rx={5} fill={C.plug} stroke={C.plugStroke} />
+        <rect x={34} y={84} width={156} height={12} fill={C.keyway} opacity={0.85} />
+        {pins.map((i) => {
+          const keyLift = snap ? [0, 0, -3, 0, 0, 0, 0] : [0, -6 - (i % 2) * 3, -2, -8 + (i % 3) * 2, keyLens[i] - 32, keyLens[i] - 32, 0];
+          const drvLift = snap ? [0, 0, -3, -14, -8, -8, 0] : keyLift;
+          return (
+            <g key={i}>
+              <rect x={pinX(i) - 7} y={14} width={14} height={70} fill="#000" opacity={0.07} />
+              <motion.g animate={{ y: drvLift }} transition={{ ...T, delay: snap ? 0 : i * 0.05 }}>
+                <rect x={pinX(i) - 6} y={84 - keyLens[i] - 26} width={12} height={26} rx={1.5} fill={C.driver} stroke="#5E6470" strokeWidth={0.6} />
+              </motion.g>
+              <motion.g animate={{ y: keyLift }} transition={{ ...T, delay: snap ? 0 : i * 0.05 }}>
+                <path d={`M${pinX(i) - 6} ${84 - keyLens[i]}h12v${keyLens[i] - 3}l-6 4-6-4z`} fill={C.key} stroke="#B7791F" strokeWidth={0.6} />
+              </motion.g>
+            </g>
+          );
+        })}
+        <line x1={30} x2={194} y1={52} y2={52} stroke={C.shear} strokeDasharray="4 3" />
+        {/* needle: slides in, then strikes once (snap) or keeps buzzing (vibrate) */}
+        <motion.g animate={{ x: [0, 100, 100, 100, 100, 100, 0] }} transition={{ repeat: Infinity, duration: T.duration, ease: 'easeInOut', times: T.times }}>
+          <motion.g
+            animate={snap ? { y: [0, 0, -6, 0, 0, 0, 0] } : { y: [0, -3, 0] }}
+            transition={snap ? { ...T, ease: 'linear' } : { repeat: Infinity, duration: 0.12, ease: 'linear' }}
+          >
+            <line x1={-40} x2={60} y1={90} y2={90} stroke={C.tool} strokeWidth={3} strokeLinecap="round" />
+          </motion.g>
+        </motion.g>
+        <path d="M22 104H44V96" fill="none" stroke={C.wrench} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />
+        <Caption>{snap ? 'cvak: horní stavítka vyletí nad rovinu, napínák otočí' : 'jehla rychle kmitá, napínák drž jen lehce'}</Caption>
       </svg>
     );
   }

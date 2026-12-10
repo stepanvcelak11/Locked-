@@ -75,6 +75,8 @@ export const TOOL_PROFILES: Record<ToolProfile, { label: string; category: ToolC
   'key-extractor': { label: 'Vytahovák zlomených klíčů', category: 'special' },
   'comb-pick': { label: 'Hřebínek (comb)', category: 'special' },
   'bump-key': { label: 'Bump klíč', category: 'special' },
+  'snap-gun': { label: 'Pistole – mechanická (snap gun)', category: 'special' },
+  'e-pick': { label: 'Pistole – elektrická (E-pick)', category: 'special' },
   other: { label: 'Jiný', category: 'special' },
 };
 
@@ -101,4 +103,5 @@ export const TECHNIQUES: { id: Technique; label: string; desc: string }[] = [
   { id: 'Raking', label: 'Raking', desc: 'Hrábě – rychlé zametání více stavítek' },
   { id: 'Bumping', label: 'Bumping', desc: 'Bump klíč – přenos impulsu' },
   { id: 'Bypass', label: 'Bypass', desc: 'Obejití mechanismu (shim, decoder)' },
+  { id: 'Gun', label: 'Pistole', desc: 'Snap gun nebo E-pick – úder či vibrace odpálí stavítka' },
 ];

@@ -12,7 +12,7 @@ export interface ToolGuide {
   pros: string[];
   cons: string[];
   /** Animation used in the "How to use" mini cutaway */
-  motion: 'lift' | 'deep-lift' | 'rake-rock' | 'rake-scrub' | 'zip' | 'yank' | 'extract' | 'tension-tok' | 'tension-bok' | 'disc-rotate' | 'none';
+  motion: 'lift' | 'deep-lift' | 'rake-rock' | 'rake-scrub' | 'zip' | 'yank' | 'extract' | 'tension-tok' | 'tension-bok' | 'disc-rotate' | 'snap' | 'vibrate' | 'none';
 }
 
 export const TOOL_GUIDE: ToolGuide[] = [
@@ -290,6 +290,28 @@ export const TOOL_GUIDE: ToolGuide[] = [
     pros: ['Ukazuje fyziku rázu'],
     cons: ['Musí sedět na profil zámku', 'Může zámek poškodit'],
     motion: 'none',
+  },
+  {
+    profile: 'snap-gun',
+    name: 'Lockpicking pistole – mechanická (snap gun)',
+    group: 'special',
+    tagline: 'Pistole s jehlou: stisk spouště prudce cvrnkne do všech stavítek najednou.',
+    when: 'Stavítkové zámky, hlavně levnější. Je to stejný princip jako bumping, jen bez klíče na míru.',
+    how: 'Napínák zasuň jako při pickingu a drž jen lehce. Jehlu zasuň pod stavítka rovnoběžně s nimi, ne až na doraz. Stiskni spoušť: úder vymrští horní stavítka nad střižnou rovinu a v tu chvíli napínák pootočí bubínek. Začni s nejslabší ranou (kolečko na pistoli) a sílu přidávej postupně. Když se nic neděje, povol napínák, nech stavítka spadnout a zkus to znovu.',
+    pros: ['Nepotřebuje cit pro jednotlivá stavítka', 'Na jednoduché zámky během pár vteřin'],
+    cons: ['Spooly a přesné zámky ji zastaví', 'Silné rány mohou zámek poškodit', 'Nic tě nenaučí o tom, co se uvnitř děje'],
+    motion: 'snap',
+  },
+  {
+    profile: 'e-pick',
+    name: 'Lockpicking pistole – elektrická (E-pick)',
+    group: 'special',
+    tagline: 'Strojek s jehlou, která rychle kmitá nahoru a dolů.',
+    when: 'Levnější stavítkové a lamelové zámky. Je to raking na motor.',
+    how: 'Napínák zasuň a drž lehce. Jehlu zasuň pod stavítka, zapni strojek a jemně ji posouvej tam a zpět. Kmitání stavítka rozhoupe a napínák je zachytí na rovině. Sílu kmitů nastav co nejnižší, která ještě zabírá.',
+    pros: ['Rychlé na jednoduchých zámcích', 'Méně únavné než ruční raking'],
+    cons: ['Na bezpečnostní stavítka skoro nefunguje', 'Hlučná, potřebuje baterie', 'Neučí picking'],
+    motion: 'vibrate',
   },
 ];
 
