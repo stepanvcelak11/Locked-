@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { AppStoreProvider, useStore } from './store/AppStore';
-import { EthicsGate, SystemBanners, TapSounds, Toasts, TopBar, WIDTH, ZoomOverlay } from './components/Shell';
+import { EthicsGate, SystemBanners, TapSounds, Toasts, TopBar, WIDTH } from './components/Shell';
 import { WorkbenchPage } from './features/home/WorkbenchPage';
 
 const loadTimer = () => import('./features/timer/TimerPage');
@@ -71,7 +71,14 @@ function Screens() {
       <div className="absolute -right-4 top-24 h-16 w-16 rounded-full" style={{ background: 'color-mix(in srgb, var(--tint) 14%, transparent)' }} />
     </div>
     <main className={`relative mx-auto px-4 pb-[calc(1rem+var(--safe-bottom))] pt-0 ${WIDTH[tab]}`}>
-      <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
+      <motion.div
+        key={tab}
+        // a section arrives as the close-up of the desk object the camera flew into
+        initial={tab === 'home' ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={tab === 'home' ? { duration: 0.12 } : { duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+        style={{ transformOrigin: '50% 30%' }}
+      >
           <Suspense fallback={<Loading />}>
             {tab === 'home' && <WorkbenchPage />}
             {tab === 'timer' && <TimerPage />}
@@ -93,7 +100,6 @@ export default function App() {
       <TopBar />
       <Screens />
       <TapSounds />
-      <ZoomOverlay />
       <Toasts />
       <SystemBanners />
       <EthicsGate />

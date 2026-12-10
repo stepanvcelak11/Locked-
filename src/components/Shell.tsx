@@ -5,7 +5,6 @@ import { Icon, isIconName } from './Icon';
 import type { TabId } from '../types';
 import { Button, GroupLabel, IconTile, ListGroup, ListRow, Segmented, Sheet, Switch } from './ui';
 import { IOS } from '../lib/colors';
-import type { ZoomRequest } from '../lib/zoom';
 import { layerCount } from '../lib/backstack';
 import { exportFile, importFile, solvesToCsv } from '../lib/storage';
 import { sound } from '../lib/audio';
@@ -28,47 +27,6 @@ export function TapSounds() {
     return () => document.removeEventListener('pointerdown', down, { capture: true });
   }, [on]);
   return null;
-}
-
-/** Section colour grows out of the tapped desk object, then the section opens. */
-export function ZoomOverlay() {
-  const { navigate } = useStore();
-  const [req, setReq] = useState<ZoomRequest | null>(null);
-  const [phase, setPhase] = useState<'grow' | 'fade'>('grow');
-  useEffect(() => {
-    const on = (e: Event) => {
-      const r = (e as CustomEvent<ZoomRequest>).detail;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        navigate(r.tab, r.extra);
-        return;
-      }
-      setPhase('grow');
-      setReq(r);
-    };
-    window.addEventListener('locked:zoom', on);
-    return () => window.removeEventListener('locked:zoom', on);
-  }, [navigate]);
-  if (!req) return null;
-  // clip-path keeps the grow animation off the layout path (no reflow per frame)
-  const r = req.rect;
-  const from = `inset(${r.top}px ${Math.max(0, window.innerWidth - r.left - r.width)}px ${Math.max(0, window.innerHeight - r.top - r.height)}px ${r.left}px round 24px)`;
-  const to = 'inset(0px 0px 0px 0px round 0px)';
-  return (
-    <motion.div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[95]"
-      style={{ background: req.color }}
-      initial={{ clipPath: from, opacity: 0.9 }}
-      animate={phase === 'grow' ? { clipPath: to, opacity: 1 } : { clipPath: to, opacity: 0 }}
-      transition={phase === 'grow' ? { duration: 0.3, ease: [0.4, 0, 0.2, 1] } : { duration: 0.25, ease: 'easeOut' }}
-      onAnimationComplete={() => {
-        if (phase === 'grow') {
-          navigate(req.tab, req.extra);
-          setPhase('fade');
-        } else setReq(null);
-      }}
-    />
-  );
 }
 
 export function LogoMark({ size = 28 }: { size?: number }) {

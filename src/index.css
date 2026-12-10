@@ -597,18 +597,28 @@ select.field {
   }
 }
 
-/* pegboard locks sway gently (compositor-only transform) */
-@keyframes swing {
-  from {
-    transform: rotate(-3deg);
+/* a lock hung on a hook swings once and settles (compositor-only transform, own layer) */
+@keyframes hang {
+  0% {
+    transform: rotate(var(--hang, 6deg));
   }
-  to {
-    transform: rotate(3deg);
+  28% {
+    transform: rotate(calc(var(--hang, 6deg) * -0.55));
+  }
+  52% {
+    transform: rotate(calc(var(--hang, 6deg) * 0.28));
+  }
+  74% {
+    transform: rotate(calc(var(--hang, 6deg) * -0.1));
+  }
+  100% {
+    transform: rotate(0deg);
   }
 }
-.swing {
+.hang {
   transform-origin: 50% 0;
-  animation: swing 3s ease-in-out infinite alternate;
+  will-change: transform;
+  animation: hang 1.5s cubic-bezier(0.37, 0, 0.63, 1) both;
 }
 /* acrylic lock pins hop once when the desk appears */
 @keyframes pin-pop {

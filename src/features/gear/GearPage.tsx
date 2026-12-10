@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import { useStore } from '../../store/AppStore';
 import type { Belt, LockFormFactor, LockItem, Mechanism, ToolCategory, ToolItem, ToolProfile, ToolThickness, WrenchPosition } from '../../types';
 import { BELTS, beltOf, beltRank, FORM_FACTORS, MECHANISMS, PIN_TYPES, THICKNESSES, TOOL_CATEGORIES, TOOL_PROFILES, thicknessLabel } from '../../data/labels';
@@ -83,13 +82,7 @@ function LockVault() {
                   <button key={l.id} type="button" onClick={() => setOpenId(l.id)} className="group flex min-w-0 flex-col items-center text-center">
                     {/* peg + hook */}
                     <span className="relative z-10 h-3.5 w-3.5 rounded-full border-2 border-[#7d8594] bg-[#d5dae3] shadow-[0_2px_0_rgba(27,21,51,0.25)]" />
-                    <motion.span
-                      className="-mt-1 block origin-top"
-                      initial={{ rotate: i % 2 ? 6 : -6 }}
-                      animate={{ rotate: 0 }}
-                      whileTap={{ rotate: i % 2 ? -8 : 8 }}
-                      transition={{ type: 'spring', stiffness: 160, damping: 6 }}
-                    >
+                    <span className="hang -mt-1 block" style={{ animationDelay: `${Math.min(i, 8) * 0.06}s`, ['--hang' as string]: i % 2 ? '-6deg' : '6deg' }}>
                       <span className="mx-auto block h-3 w-[3px] rounded-full bg-[#9aa1ad]" />
                       {l.photo ? (
                         <span className="relative block">
@@ -99,7 +92,7 @@ function LockVault() {
                       ) : (
                         <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} open={opened} className="mx-auto h-[88px] w-[72px] drop-shadow-[0_3px_0_rgba(27,21,51,0.18)]" />
                       )}
-                    </motion.span>
+                    </span>
                     <span className="mt-1.5 w-full rounded-[12px] bg-card px-1.5 py-1 shadow-[0_2px_0_var(--peg-edge)]">
                       <span className="line-clamp-2 text-[12px] font-extrabold leading-tight text-slate-50">
                         {l.favorite && <Icon name="star" size={10} className="-mt-0.5 mr-0.5 inline fill-brass-400 text-brass-400" />}

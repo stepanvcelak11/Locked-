@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useMemo, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useStore, type NavIntent } from '../../store/AppStore';
 import { Icon, type IconName } from '../../components/Icon';
 import { LockArt } from '../../components/svg/LockArt';
@@ -7,7 +7,6 @@ import { KitFan } from '../../components/svg/ToolArt';
 import { SECTION } from '../../lib/colors';
 import { summarize } from '../../lib/stats';
 import { formatTime } from '../../lib/format';
-import { zoomTo } from '../../lib/zoom';
 import { GUIDES } from '../../data/guides';
 import type { TabId, ToolProfile } from '../../types';
 
@@ -17,8 +16,79 @@ import type { TabId, ToolProfile } from '../../types';
  * the acrylic practice lock is Trénink, the trophy shelf is Statistiky, the wall
  * board and the cutting mat are your locks and tools. The desk fills up as you do.
  */
+/* ─────────────── camera ───────────────
+ * Tapping an object flies the camera into the desk until that object fills the
+ * screen, and its section fades in as the close-up. Coming back, the camera pulls
+ * out from the same object to the whole desk. Transform + opacity only (GPU). */
+
+type Go = { tab: TabId; extra?: Omit<NavIntent, 'tab' | 'stamp'> };
+const CameraCtx = createContext<(el: HTMLElement, key: string, go: Go) => void>(() => {});
+let lastKey: string | null = null;
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function cameraTransform(scene: HTMLElement, el: Element) {
+  const S = scene.getBoundingClientRect();
+  const R = el.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const s = Math.min(vw / R.width, vh / R.height) * 0.94;
+  const tx = vw / 2 - S.left - s * (R.left + R.width / 2 - S.left);
+  const ty = vh / 2 - S.top - s * (R.top + R.height / 2 - S.top);
+  return `translate(${tx}px, ${ty}px) scale(${s})`;
+}
+
+const FROM_TAB: Partial<Record<TabId, string>> = { timer: 'timer', library: 'library', arcade: 'arcade', stats: 'stats', gear: 'gear-locks' };
+
 export function WorkbenchPage() {
-  const { data, updateSettings } = useStore();
+  const { data, updateSettings, navigate } = useStore();
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const busy = useRef(false);
+
+  const fly = useCallback(
+    (el: HTMLElement, key: string, go: Go) => {
+      const scene = sceneRef.current;
+      if (!scene || reducedMotion() || busy.current) {
+        if (!busy.current) navigate(go.tab, go.extra);
+        return;
+      }
+      busy.current = true;
+      lastKey = key;
+      const T = cameraTransform(scene, el);
+      document.documentElement.style.overflow = 'hidden';
+      const dur = 520;
+      scene.animate([{ transform: 'translate(0px, 0px) scale(1)' }, { transform: T }], { duration: dur, easing: 'cubic-bezier(0.55, 0, 0.3, 1)', fill: 'forwards' });
+      const fade = scene.animate([{ opacity: 1 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' });
+      fade.onfinish = () => navigate(go.tab, go.extra);
+    },
+    [navigate],
+  );
+
+  // coming back from a section: start close up on its object and pull out to the whole desk
+  useLayoutEffect(() => {
+    const prev = document.documentElement.dataset.section as TabId | undefined;
+    const scene = sceneRef.current;
+    if (!scene || !prev || prev === 'home' || reducedMotion()) return;
+    const key = lastKey && (lastKey.startsWith(prev) || (prev === 'gear' && lastKey.startsWith('gear'))) ? lastKey : FROM_TAB[prev];
+    const el = key ? scene.querySelector(`[data-desk="${key}"]`) : null;
+    if (!el) return;
+    const T = cameraTransform(scene, el);
+    scene.animate(
+      [
+        { transform: T, opacity: 0 },
+        { transform: T, opacity: 1, offset: 0.18 },
+        { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+      ],
+      { duration: 560, easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)' },
+    );
+  }, []);
+
+  useEffect(
+    () => () => {
+      document.documentElement.style.overflow = '';
+    },
+    [],
+  );
+
   const cfg = data.timerConfig;
   const lock = data.locks.find((l) => l.id === cfg.lockId) ?? data.locks[0] ?? null;
 
@@ -47,7 +117,8 @@ export function WorkbenchPage() {
   })();
 
   return (
-    <div className="pt-1 short:grid short:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] short:items-start short:gap-4">
+    <CameraCtx.Provider value={fly}>
+    <div ref={sceneRef} className="origin-top-left pt-1 short:grid short:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] short:items-start short:gap-4">
       <div>
       {/* header: title + a post-it with the next step */}
       <div className="mb-3 flex items-start justify-between gap-3 px-1">
@@ -55,15 +126,15 @@ export function WorkbenchPage() {
           <h1 className="font-display text-[34px] font-bold leading-[1.05] text-slate-50">Dílna</h1>
           <p className="mt-0.5 text-[15px] font-semibold text-slate-400">{greeting()} Na co si dnes posvítíme?</p>
         </div>
-        <PostIt text={next.text} onOpen={(rect) => zoomTo({ rect, color: SECTION[next.tab as keyof typeof SECTION] ?? SECTION.timer, tab: next.tab, extra: next.extra })} />
+        <PostIt text={next.text} go={{ tab: next.tab, extra: next.extra }} />
       </div>
 
       {/* the wall: pegboard with your locks + trophy shelf */}
       <div className="grid grid-cols-[1.55fr_1fr] gap-3 wide:grid-cols-[2fr_1fr] short:grid-cols-1">
-        <DeskItem tab="gear" extra={{ gear: 'locks' }} label="Zámky" icon="lock" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Moje zámky, ${data.locks.length}`}>
+        <DeskItem desk="gear-locks" tab="gear" extra={{ gear: 'locks' }} label="Zámky" icon="lock" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Moje zámky, ${data.locks.length}`}>
           <WallBoard locks={data.locks.map((l) => ({ id: l.id, formFactor: l.formFactor, mechanism: l.mechanism, belt: l.belt, open: opened.has(l.id) }))} />
         </DeskItem>
-        <DeskItem tab="stats" label="Statistiky" icon="chart" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Statistiky, ${badges} odznaků`}>
+        <DeskItem desk="stats" tab="stats" label="Statistiky" icon="chart" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Statistiky, ${badges} odznaků`}>
           <TrophyShelf count={badges} />
         </DeskItem>
       </div>
@@ -75,6 +146,7 @@ export function WorkbenchPage() {
           <div className="relative [grid-area:vise] h-[178px] wide:h-[210px] short:h-[150px] roomy:h-[360px]">
             <Lamp on={dark} onToggle={() => updateSettings({ theme: dark ? 'light' : 'dark' })} />
             <DeskItem
+              desk="timer"
               tab="timer"
               label="Stopky"
               icon="timer"
@@ -84,13 +156,13 @@ export function WorkbenchPage() {
               <Vise lock={lock ? { formFactor: lock.formFactor, mechanism: lock.mechanism, belt: lock.belt } : null} name={lock ? `${lock.brand} ${lock.name}` : null} best={best} />
             </DeskItem>
           </div>
-          <DeskItem tab="library" label="Návody" icon="book" className="[grid-area:book] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Návody">
+          <DeskItem desk="library" tab="library" label="Návody" icon="book" className="[grid-area:book] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Návody">
             <Notebook read={guidesRead} total={GUIDES.length} />
           </DeskItem>
-          <DeskItem tab="arcade" label="Trénink" icon="gamepad" className="[grid-area:acryl] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Trénink">
+          <DeskItem desk="arcade" tab="arcade" label="Trénink" icon="gamepad" className="[grid-area:acryl] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Trénink">
             <AcrylicLock />
           </DeskItem>
-          <DeskItem tab="gear" extra={{ gear: 'tools' }} label="Nástroje" icon="pick" className="[grid-area:mat] h-[104px] wide:h-[112px] short:h-[92px] roomy:h-[180px]" aria-label={`Nástroje, ${data.tools.length}`}>
+          <DeskItem desk="gear-tools" tab="gear" extra={{ gear: 'tools' }} label="Nástroje" icon="pick" className="[grid-area:mat] h-[104px] wide:h-[112px] short:h-[92px] roomy:h-[180px]" aria-label={`Nástroje, ${data.tools.length}`}>
             <div className="mat absolute inset-0 overflow-hidden rounded-[20px]">
               <span className="absolute inset-x-0 top-0 flex h-2.5 justify-between px-3 opacity-60" aria-hidden="true">
                 {Array.from({ length: 24 }, (_, i) => (
@@ -107,6 +179,7 @@ export function WorkbenchPage() {
         <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline"> · klávesy 1–5, Esc zpět</span>
       </p>
     </div>
+    </CameraCtx.Provider>
   );
 }
 
@@ -131,6 +204,7 @@ function greeting() {
 /* ─────────────── building blocks ─────────────── */
 
 function DeskItem({
+  desk,
   tab,
   extra,
   label,
@@ -139,6 +213,7 @@ function DeskItem({
   children,
   'aria-label': ariaLabel,
 }: {
+  desk: string;
   tab: TabId;
   extra?: Omit<NavIntent, 'tab' | 'stamp'>;
   label: string;
@@ -148,20 +223,19 @@ function DeskItem({
   'aria-label'?: string;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
+  const fly = useContext(CameraCtx);
   const color = SECTION[tab as keyof typeof SECTION] ?? SECTION.timer;
   return (
     <motion.button
       ref={ref}
       type="button"
+      data-desk={desk}
       aria-label={ariaLabel ?? label}
       className={`group relative block w-full rounded-[22px] text-left outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)] ${className}`}
       whileHover={{ y: -3 }}
       whileTap={{ scale: 0.96 }}
       transition={{ type: 'spring', stiffness: 500, damping: 24 }}
-      onClick={() => {
-        const r = ref.current!.getBoundingClientRect();
-        zoomTo({ rect: { left: r.left, top: r.top, width: r.width, height: r.height }, color, tab, extra });
-      }}
+      onClick={() => fly(ref.current!, desk, { tab, extra })}
     >
       {children}
       <span
@@ -175,19 +249,18 @@ function DeskItem({
   );
 }
 
-function PostIt({ text, onOpen }: { text: string; onOpen: (rect: { left: number; top: number; width: number; height: number }) => void }) {
+function PostIt({ text, go }: { text: string; go: Go }) {
   const ref = useRef<HTMLButtonElement>(null);
+  const fly = useContext(CameraCtx);
   return (
     <motion.button
       ref={ref}
       type="button"
+      data-desk={`${go.tab}-postit`}
       className="postit mt-1 w-[136px] shrink-0 rotate-[3deg] rounded-[4px] px-3 pb-2.5 pt-4 text-left wide:w-[200px]"
       whileHover={{ rotate: 0 }}
       whileTap={{ scale: 0.95 }}
-      onClick={() => {
-        const r = ref.current!.getBoundingClientRect();
-        onOpen({ left: r.left, top: r.top, width: r.width, height: r.height });
-      }}
+      onClick={() => fly(ref.current!, `${go.tab}-postit`, go)}
     >
       <span className="tape -top-2.5 left-1/2 -translate-x-1/2 rotate-[-4deg]" style={{ width: 52, height: 16 }} />
       <span className="block font-hand text-[13px] font-bold uppercase tracking-wide opacity-60">Kam dál</span>
@@ -210,8 +283,8 @@ function WallBoard({ locks }: { locks: { id: string; formFactor: Parameters<type
       {shown.map((l, i) => (
         <span
           key={l.id}
-          className={`swing relative flex w-[46px] shrink-0 flex-col items-center wide:w-[56px] roomy:w-[84px] ${i >= 4 ? 'hidden wide:flex' : ''}`}
-          style={{ animationDuration: `${3 + i * 0.4}s`, animationDirection: i % 2 ? 'reverse' : 'normal' }}
+          className={`hang relative flex w-[46px] shrink-0 flex-col items-center wide:w-[56px] roomy:w-[84px] ${i >= 4 ? 'hidden wide:flex' : ''}`}
+          style={{ animationDelay: `${0.2 + i * 0.12}s`, ['--hang' as string]: i % 2 ? '-6deg' : '6deg' }}
         >
           <span className="h-2.5 w-2.5 rounded-full bg-[#7d8594] shadow-[inset_0_-2px_0_rgba(0,0,0,0.25)]" />
           <span className="h-2 w-[3px] bg-[#9aa1ad]" />
