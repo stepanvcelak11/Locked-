@@ -324,7 +324,7 @@ export function Stat({ label, value, sub, accent = 'text-slate-50' }: { label: s
   return (
     <div className="card px-3.5 py-3">
       <div className="text-[13px] font-extrabold text-slate-400">{label}</div>
-      <div className={`tabular mt-0.5 font-display text-[24px] font-semibold leading-tight ${accent}`}>{value}</div>
+      <div className={`stamp mt-0.5 text-[22px] leading-tight ${accent}`}>{value}</div>
       {sub && <div className="mt-0.5 truncate text-[12px] font-semibold text-slate-500">{sub}</div>}
     </div>
   );
@@ -347,7 +347,14 @@ export function PageHeader({ title, subtitle, right }: { title: ReactNode; subti
   return (
     <div className="mb-5 flex items-end justify-between gap-3 px-1">
       <div className="min-w-0">
-        <h1 className="font-display text-[38px] font-bold leading-[1.05] text-slate-50">{title}</h1>
+        <div className="inline-block max-w-full">
+          <h1 className="font-display text-[38px] font-bold leading-[1.05] text-slate-50">{title}</h1>
+          {/* drafting-style dimension line under the title */}
+          <div className="dimline" aria-hidden="true">
+            <svg className="absolute left-0 top-[2px]" width="8" height="9" viewBox="0 0 8 9"><path d="M0 4.5L8 0V9Z" fill="currentColor" /></svg>
+            <svg className="absolute right-0 top-[2px]" width="8" height="9" viewBox="0 0 8 9"><path d="M8 4.5L0 0V9Z" fill="currentColor" /></svg>
+          </div>
+        </div>
         {subtitle && <p className="mt-1 text-[15px] font-semibold text-slate-400">{subtitle}</p>}
       </div>
       {right}

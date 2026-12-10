@@ -6,6 +6,7 @@ import { TECHNIQUES } from '../../data/labels';
 import { IOS } from '../../lib/colors';
 import { Button, GroupLabel, ListGroup, Segmented, SelectRow, Sheet } from '../../components/ui';
 import { Icon } from '../../components/Icon';
+import { shareRecord } from '../../lib/shareCard';
 import type { Penalty, SolveRecord, Technique } from '../../types';
 
 /** "1:23.45", "83.45", "83,45" or "83" → milliseconds. */
@@ -57,6 +58,21 @@ export function SolveSheet({ id, onClose }: { id: string | null; onClose: () => 
     // only when another attempt is opened
   }, [s?.id]);
 
+  // any attempt can be shared; the best one on its lock is labelled as a record
+  const shareSolve = (x: SolveRecord) => {
+    const lock = data.locks.find((l) => l.id === x.lockId);
+    const t = effectiveTime(x);
+    const best = Math.min(...data.solves.filter((o) => o.lockId === x.lockId && o.penalty !== 'DNF').map(effectiveTime));
+    shareRecord({
+      time: t,
+      lock: lock ? `${lock.brand} ${lock.name}` : 'bez zámku',
+      belt: lock?.belt,
+      technique: TECHNIQUES.find((k) => k.id === x.technique)?.label ?? x.technique,
+      date: x.date,
+      title: t <= best ? 'Osobní rekord' : 'Otevřeno!',
+    }).catch(() => {});
+  };
+
   const saveTime = () => {
     if (!s) return;
     const ms = parseTime(timeText);
@@ -81,6 +97,11 @@ export function SolveSheet({ id, onClose }: { id: string | null; onClose: () => 
             <div className="text-[13px] font-semibold text-slate-400">
               {formatDate(s.date)} · {s.source === 'audio' ? 'zastaveno zvukem' : s.source === 'gauntlet' ? 'z výzvy' : 'stopky'}
             </div>
+            {s.penalty !== 'DNF' && (
+              <Button size="sm" icon="upload" className="mt-3" onClick={() => shareSolve(s)}>
+                Sdílet jako obrázek
+              </Button>
+            )}
           </div>
 
           <GroupLabel>Na čem</GroupLabel>

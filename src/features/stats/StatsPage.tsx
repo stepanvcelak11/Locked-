@@ -347,12 +347,15 @@ export function StatsPage() {
 
       {/* Records */}
       <SectionTitle>Osobní rekordy</SectionTitle>
-      <div className="grid grid-cols-2 gap-2.5">
-        <RecordTile icon="trophy" color={IOS.orange} label="Nejrychlejší" value={formatTime(all.best)} sub={pbSolve ? lockName(pbSolve.lockId) : 'zatím žádné'} />
-        <RecordTile icon="target" color={IOS.purple} label="Průměr z 5" value={formatTime(ao5?.v)} sub={ao5?.lock ?? 'chce 5 pokusů na zámku'} />
-        <RecordTile icon="star" color={IOS.teal} label="Průměr z 12" value={formatTime(ao12?.v)} sub={ao12?.lock ?? 'chce 12 pokusů na zámku'} />
-        <RecordTile icon="flame" color={IOS.red} label="Nejdelší série" value={`${practice.longest} ${plural(practice.longest, 'den', 'dny', 'dní')}`} sub={`${formatDuration(all.totalTime)} u stopek`} />
-      </div>
+      {/* records hang as key tags on two steel rails */}
+      <KeyRail
+        tags={[
+          { icon: 'trophy', color: IOS.orange, label: 'Nejrychlejší', value: formatTime(all.best), sub: pbSolve ? lockName(pbSolve.lockId) : 'zatím žádné' },
+          { icon: 'target', color: IOS.purple, label: 'Průměr z 5', value: formatTime(ao5?.v), sub: ao5?.lock ?? 'chce 5 pokusů na zámku' },
+          { icon: 'star', color: IOS.teal, label: 'Průměr z 12', value: formatTime(ao12?.v), sub: ao12?.lock ?? 'chce 12 pokusů na zámku' },
+          { icon: 'flame', color: IOS.red, label: 'Nejdelší série', value: `${practice.longest} ${plural(practice.longest, 'den', 'dny', 'dní')}`, sub: `${formatDuration(all.totalTime)} u stopek` },
+        ]}
+      />
       {pbSolve && (
         <Button
           className="mt-3 w-full"
@@ -661,17 +664,57 @@ export function StatsPage() {
   );
 }
 
-function RecordTile({ icon, color, label, value, sub }: { icon: IconName; color: string; label: string; value: string; sub: string }) {
+type Tag = { icon: IconName; color: string; label: string; value: string; sub: string };
+
+/** Personal records as metal key tags hanging from rails, two per rail. */
+function KeyRail({ tags }: { tags: Tag[] }) {
+  const rows: Tag[][] = [];
+  for (let i = 0; i < tags.length; i += 2) rows.push(tags.slice(i, i + 2));
   return (
-    <div className="card relative overflow-hidden p-3">
-      <span aria-hidden="true" className="absolute -right-5 -top-5 h-16 w-16 rounded-full" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)` }} />
-      <IconTile icon={icon} color={color} size={36} />
-      <div className="tabular mt-2 font-mono text-[24px] font-black leading-tight text-slate-50">{value}</div>
-      <div className="text-[13px] font-extrabold" style={{ color }}>
-        {label}
-      </div>
-      <div className="truncate text-[12px] font-semibold text-slate-400">{sub}</div>
+    <div className="space-y-4 pt-1">
+      {rows.map((row, r) => (
+        <div key={r} className="relative">
+          <div className="absolute inset-x-2 top-[3px] h-[7px] rounded-full bg-gradient-to-b from-[#e9edf3] via-[#b8c0cd] to-[#7d8594] shadow-[0_2px_0_rgba(27,21,51,0.2)]" />
+          <div className="grid grid-cols-2 gap-3 px-1">
+            {row.map((t, k) => (
+              <KeyTag key={t.label} tag={t} swing={(r * 2 + k) % 2 ? 1 : -1} />
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
+  );
+}
+
+function KeyTag({ tag: t, swing }: { tag: Tag; swing: number }) {
+  return (
+    <motion.div
+      className="relative flex flex-col items-center pt-0.5"
+      style={{ transformOrigin: '50% 6px' }}
+      initial={{ rotate: swing * 14 }}
+      animate={{ rotate: swing * 2.5 }}
+      whileTap={{ rotate: swing * -8 }}
+      transition={{ type: 'spring', stiffness: 90, damping: 5 }}
+    >
+      {/* split ring round the rail */}
+      <span className="relative z-10 h-6 w-6 rounded-full border-[3.5px] border-[#9aa2b1] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]" />
+      <div
+        className="relative -mt-2 w-full rounded-[16px] rounded-t-[34px] border-2 px-3 pb-3 pt-6 text-center"
+        style={{
+          background: `linear-gradient(170deg, color-mix(in srgb, ${t.color} 22%, var(--color-card)), color-mix(in srgb, ${t.color} 10%, var(--color-card)))`,
+          borderColor: `color-mix(in srgb, ${t.color} 45%, var(--color-edge))`,
+          boxShadow: `0 4px 0 color-mix(in srgb, ${t.color} 45%, var(--color-edge))`,
+        }}
+      >
+        {/* punched hole */}
+        <span className="absolute left-1/2 top-1.5 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-ink-950 shadow-[inset_0_2px_2px_rgba(27,21,51,0.35)]" />
+        <span className="inline-flex items-center gap-1 text-[12px] font-extrabold uppercase tracking-wider" style={{ color: t.color }}>
+          <Icon name={t.icon} size={13} strokeWidth={2.8} /> {t.label}
+        </span>
+        <div className="stamp mt-0.5 text-[24px] leading-tight text-slate-50">{t.value}</div>
+        <div className="truncate text-[11px] font-bold text-slate-400">{t.sub}</div>
+      </div>
+    </motion.div>
   );
 }
 

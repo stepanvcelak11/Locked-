@@ -256,9 +256,11 @@ export function TimerPage() {
         <Icon name="chevronRight" size={18} strokeWidth={3} className="shrink-0 text-slate-600" />
       </button>
 
-      {/* Stackmat pad with ring dial */}
+      {/* The pad is a padlock: shackle on top, cylinder face in the middle */}
+      <div className="relative mt-[84px]">
+      <Shackle open={phase === 'stopped'} />
       <div
-        className="no-select touch-none relative mt-4 flex h-[42vh] min-h-[310px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[30px] text-white"
+        className="no-select touch-none relative z-10 flex h-[42vh] min-h-[320px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[34px] text-white"
         style={{ background: padBg, boxShadow: `0 6px 0 ${padLip}` }}
         onPointerDown={onPadDown}
         onPointerUp={onPadUp}
@@ -280,7 +282,7 @@ export function TimerPage() {
           {settings.inspectionSec > 0 && <span className="rounded-full bg-white/20 px-2.5 py-1">prohlídka {settings.inspectionSec} s</span>}
           {required === 2 && <span className="rounded-full bg-white/20 px-2.5 py-1">2 prsty</span>}
         </div>
-        <TimerRing phase={phase} progress={ringProgress}>
+        <CylinderFace phase={phase} progress={ringProgress} holdMs={settings.holdToStartMs}>
           <div className="rounded-full bg-white/20 px-3 py-0.5 text-[13px] font-extrabold uppercase tracking-wider">
             {phase === 'idle' && (last ? 'Poslední pokus' : 'Připraveno')}
             {phase === 'inspect' && 'Prohlídka'}
@@ -303,15 +305,16 @@ export function TimerPage() {
               </>
             )}
           </div>
-        </TimerRing>
+        </CylinderFace>
         <div className="mt-4 text-[16px] font-bold text-white/90">
           {phase === 'idle' && (settings.inspectionSec ? 'Klepni pro prohlídku · podrž pro start' : `Podrž ${required === 2 ? 'dvěma prsty' : 'prst'} a pusť pro start`)}
           {phase === 'inspect' && 'Podrž a pusť pro start'}
-          {phase === 'holding' && 'Drž, dokud se kruh nezazelená'}
+          {phase === 'holding' && 'Drž, dokud nezapadnou všechna stavítka'}
           {phase === 'ready' && 'Pusť pro start'}
           {phase === 'stopped' && 'Podrž znovu pro další pokus'}
         </div>
         <div className="absolute bottom-3 hidden text-[12px] font-semibold text-white/70 sm:block">Na počítači: mezerník</div>
+      </div>
       </div>
 
       {/* A new personal record gets a share button */}
@@ -387,7 +390,7 @@ export function TimerPage() {
                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] text-[13px] font-black ${isPb ? 'bg-[#ffbf1a] text-[#6b4300]' : 'bg-fill text-slate-400'}`}>
                   {isPb ? <Icon name="star" size={15} strokeWidth={2.8} /> : n}
                 </span>
-                <span className={`tabular w-24 font-mono text-[18px] font-black ${s.penalty === 'DNF' ? 'text-red-300' : isPb ? 'text-brass-500' : 'text-slate-50'}`}>{formatSolve(s.time, s.penalty)}</span>
+                <span className={`stamp w-24 text-[17px] ${s.penalty === 'DNF' ? 'text-red-300' : isPb ? 'text-brass-500' : 'text-slate-50'}`}>{formatSolve(s.time, s.penalty)}</span>
                 <span className="flex flex-1 items-center gap-1.5 truncate text-[13px] font-bold text-slate-400">
                   {s.technique}
                   {s.source === 'audio' && <Icon name="mic" size={13} />}
@@ -483,7 +486,7 @@ function QuickStat({ label, value, icon, color }: { label: string; value: string
       <span className="mb-1 flex h-8 w-8 items-center justify-center rounded-[11px]" style={{ background: `color-mix(in srgb, ${color} 16%, transparent)`, color }}>
         <Icon name={icon} size={18} strokeWidth={2.5} />
       </span>
-      <div className="tabular font-mono text-[20px] font-black leading-tight text-slate-50">{value}</div>
+      <div className="stamp text-[18px] leading-tight text-slate-50">{value}</div>
       <div className="text-[12px] font-bold text-slate-400">{label}</div>
     </div>
   );
@@ -587,29 +590,100 @@ function SetupSheet({ open, onClose, micLevel, micStatus }: { open: boolean; onC
   );
 }
 
-function TimerRing({ phase, progress, children }: { phase: string; progress: number; children: React.ReactNode }) {
-  const size = 232;
-  const r = 104;
+/** Steel shackle sitting on top of the pad; it pops up when the lock is open (attempt stopped). */
+function Shackle({ open }: { open: boolean }) {
+  return (
+    <motion.svg
+      viewBox="0 0 200 110"
+      className="pointer-events-none absolute -top-[66px] left-1/2 z-0 h-[110px] w-[200px] -translate-x-1/2"
+      aria-hidden="true"
+      initial={false}
+      animate={{ y: open ? -26 : 0 }}
+      transition={{ type: 'spring', stiffness: 380, damping: open ? 11 : 26 }}
+    >
+      <defs>
+        <linearGradient id="shackle-steel" x1="0" x2="1">
+          <stop offset="0" stopColor="#9aa2b1" />
+          <stop offset="0.35" stopColor="#e9edf3" />
+          <stop offset="0.7" stopColor="#b8c0cd" />
+          <stop offset="1" stopColor="#8a92a1" />
+        </linearGradient>
+      </defs>
+      <path d="M38 110V66a62 62 0 0 1 124 0v44" fill="none" stroke="#6f7787" strokeWidth={30} />
+      <path d="M38 110V66a62 62 0 0 1 124 0v44" fill="none" stroke="url(#shackle-steel)" strokeWidth={24} />
+      <path d="M44 104V66a56 56 0 0 1 40 -53" fill="none" stroke="#fff" strokeOpacity={0.55} strokeWidth={3} strokeLinecap="round" />
+    </motion.svg>
+  );
+}
+
+/**
+ * Front of the cylinder: the housing ring holds five pin chambers that set one
+ * by one while you hold, the plug (with its keyway) turns when the clock runs.
+ */
+function CylinderFace({ phase, progress, holdMs, children }: { phase: string; progress: number; holdMs: number; children: React.ReactNode }) {
+  const size = 240;
+  const cx = size / 2;
+  const r = 106;
   const c = 2 * Math.PI * r;
-  const color = '#ffffff';
+  const pinsSet = phase === 'ready' || phase === 'running' || phase === 'stopped';
+  const holding = phase === 'holding';
+  const turned = phase === 'running' || phase === 'stopped';
+  const chambers = [-150, -120, -90, -60, -30];
   return (
     <div className="relative" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.22)" strokeWidth={16} />
-        <motion.circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth={16}
-          strokeLinecap="round"
-          strokeDasharray={c}
-          animate={{ strokeDashoffset: c * (1 - progress) }}
-          transition={{ duration: phase === 'holding' ? 0.1 : 0.5, ease: 'easeOut' }}
-        />
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        {/* housing */}
+        <circle cx={cx} cy={cx} r={r} fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.2)" strokeWidth={18} />
+        {/* inspection countdown runs round the housing */}
+        {phase === 'inspect' && (
+          <motion.circle
+            cx={cx}
+            cy={cx}
+            r={r}
+            fill="none"
+            stroke="#fff"
+            strokeWidth={18}
+            strokeLinecap="round"
+            strokeDasharray={c}
+            transform={`rotate(-90 ${cx} ${cx})`}
+            animate={{ strokeDashoffset: c * (1 - progress) }}
+            transition={{ duration: 0.3 }}
+          />
+        )}
+        {/* plug edge = the shear line */}
+        <circle cx={cx} cy={cx} r={r - 15} fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth={2.5} strokeDasharray="6 6" />
+        {/* pin chambers */}
+        {chambers.map((deg, i) => {
+          const a = (deg * Math.PI) / 180;
+          const x = cx + Math.cos(a) * r;
+          const y = cx + Math.sin(a) * r;
+          const set = pinsSet || holding;
+          return (
+            <g key={deg}>
+              <circle cx={x} cy={y} r={8.5} fill="rgba(27,21,51,0.28)" />
+              <motion.circle
+                cx={x}
+                cy={y}
+                r={6.5}
+                fill="#fff"
+                initial={false}
+                animate={{ scale: set ? 1 : 0.35, opacity: set ? 1 : 0.45 }}
+                style={{ originX: `${x}px`, originY: `${y}px` }}
+                transition={holding && !pinsSet ? { delay: ((i + 1) * holdMs) / 6000, type: 'spring', stiffness: 700, damping: 14 } : { duration: 0.2 }}
+              />
+            </g>
+          );
+        })}
+        {/* plug + keyway, turns a quarter when the lock opens */}
+        <motion.g initial={false} animate={{ rotate: turned ? -55 : 0 }} style={{ originX: `${cx}px`, originY: `${cx}px` }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>
+          <path
+            d={`M${cx - 4} ${cx + 70}h8v6l3 3.5-3 3.5v6h-8v-5l-3-3.5 3-3.5z`}
+            fill="rgba(27,21,51,0.35)"
+          />
+        </motion.g>
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">{children}</div>
+      <div className="absolute inset-0 flex flex-col items-center justify-center pb-3">{children}</div>
     </div>
   );
 }
+

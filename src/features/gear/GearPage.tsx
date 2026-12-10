@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useStore } from '../../store/AppStore';
 import type { Belt, LockFormFactor, LockItem, Mechanism, ToolCategory, ToolItem, ToolProfile, ToolThickness, WrenchPosition } from '../../types';
 import { BELTS, beltRank, FORM_FACTORS, MECHANISMS, PIN_TYPES, THICKNESSES, TOOL_CATEGORIES, TOOL_PROFILES, thicknessLabel } from '../../data/labels';
+import { LockArt } from '../../components/svg/LockArt';
 import { BeltBadge, Button, Card, Chip, Empty, Field, GroupLabel, ListGroup, PageHeader, Segmented, Sheet, Switch } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 import { PhotoField } from '../../components/PhotoField';
@@ -78,40 +80,43 @@ function LockVault() {
         groups.map((g) => (
           <div key={g.belt.id}>
             <GroupLabel dot={g.belt.color}>{g.belt.label} pás</GroupLabel>
-            <ListGroup>
+            {/* the collection hangs on a pegboard, like a collector's wall */}
+            <div className="pegboard grid grid-cols-3 gap-x-2 gap-y-3 rounded-[24px] border-2 border-[var(--peg-edge)] px-2 pb-3 pt-2 shadow-[0_3px_0_var(--peg-edge)]">
               {g.locks.map((l, i) => {
                 const st = stats.get(l.id)!;
-                const security = l.pinConfig.filter((p) => p.type !== 'standard' && p.type !== 'unknown').length;
+                const opened = Number.isFinite(st.best);
                 return (
-                  <button
-                    key={l.id}
-                    type="button"
-                    onClick={() => setOpenId(l.id)}
-                    className="relative flex w-full items-center gap-3 px-3.5 py-3 text-left transition active:bg-fill"
-                  >
-                    <LockTile belt={l.belt} photo={l.photo} size={44} />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 text-[16px] font-extrabold text-slate-50">
-                        <span className="truncate">
-                          {l.brand} {l.name}
+                  <button key={l.id} type="button" onClick={() => setOpenId(l.id)} className="group flex min-w-0 flex-col items-center text-center">
+                    {/* peg + hook */}
+                    <span className="relative z-10 h-3.5 w-3.5 rounded-full border-2 border-[#7d8594] bg-[#d5dae3] shadow-[0_2px_0_rgba(27,21,51,0.25)]" />
+                    <motion.span
+                      className="-mt-1 block origin-top"
+                      initial={{ rotate: i % 2 ? 6 : -6 }}
+                      animate={{ rotate: 0 }}
+                      whileTap={{ rotate: i % 2 ? -8 : 8 }}
+                      transition={{ type: 'spring', stiffness: 160, damping: 6 }}
+                    >
+                      <span className="mx-auto block h-3 w-[3px] rounded-full bg-[#9aa1ad]" />
+                      {l.photo ? (
+                        <span className="relative block">
+                          <img src={l.photo} alt="" className="mx-auto h-[84px] w-[72px] rounded-[16px] border-2 border-white object-cover shadow-[0_3px_0_rgba(27,21,51,0.2)]" />
+                          <span className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-white" style={{ background: g.belt.color }} />
                         </span>
-                        {l.favorite && <Icon name="star" size={13} className="shrink-0 fill-brass-400 text-brass-400" />}
+                      ) : (
+                        <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} open={opened} className="mx-auto h-[88px] w-[72px] drop-shadow-[0_3px_0_rgba(27,21,51,0.18)]" />
+                      )}
+                    </motion.span>
+                    <span className="mt-1.5 w-full rounded-[12px] bg-card px-1.5 py-1 shadow-[0_2px_0_var(--peg-edge)]">
+                      <span className="line-clamp-2 text-[12px] font-extrabold leading-tight text-slate-50">
+                        {l.favorite && <Icon name="star" size={10} className="-mt-0.5 mr-0.5 inline fill-brass-400 text-brass-400" />}
+                        {l.brand} {l.name}
                       </span>
-                      <span className="block text-[13px] font-semibold text-slate-400">
-                        {l.pins} {l.mechanism === 'disc-detainer' ? 'disků' : 'pinů'}
-                        {security ? ` · ${security} bezpečnostní` : ''}
-                      </span>
+                      <span className={`stamp mt-0.5 block text-[12px] ${opened ? 'text-slate-200' : 'text-slate-500'}`}>{opened ? formatTime(st.best) : 'zatím zavřený'}</span>
                     </span>
-                    <span className="shrink-0 text-right">
-                      <span className="tabular block font-mono text-[16px] font-black text-slate-50">{formatTime(st.best, { dnfLabel: '—' })}</span>
-                      <span className="block text-[11px] font-bold text-slate-500">rekord</span>
-                    </span>
-                    <Icon name="chevronRight" size={18} strokeWidth={3} className="shrink-0 text-slate-600" />
-                    {i < g.locks.length - 1 && <span className="absolute bottom-0 left-[70px] right-0 h-[2px] bg-sep" />}
                   </button>
                 );
               })}
-            </ListGroup>
+            </div>
           </div>
         ))
       )}

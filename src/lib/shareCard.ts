@@ -120,7 +120,7 @@ export async function renderRecordCard(c: RecordCard): Promise<Blob> {
 /** Opens the system share sheet with the card, or downloads it where sharing files is not supported. */
 export async function shareRecord(c: RecordCard): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const blob = await renderRecordCard(c);
-  const file = new File([blob], `locked-rekord-${formatTime(c.time).replace(/[:.]/g, '-')}.png`, { type: 'image/png' });
+  const file = new File([blob], `locked-cas-${formatTime(c.time).replace(/[:.]/g, '-')}.png`, { type: 'image/png' });
   const text = `${c.title ?? 'Osobní rekord'}: ${formatTime(c.time)} s – ${c.lock}`;
   if (navigator.canShare?.({ files: [file] })) {
     try {
