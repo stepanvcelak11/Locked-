@@ -2,11 +2,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useStore } from '../../store/AppStore';
-import { Button, Card, IconTile, ListGroup, ListRow, PageHeader, Rings, SectionTitle, Segmented } from '../../components/ui';
+import { Button, Card, GroupLabel, IconTile, ListGroup, ListRow, PageHeader, Rings, SectionTitle, Segmented, Sheet } from '../../components/ui';
+import { SOLVE_TAGS } from '../../data/solveTags';
+import { PROBLEMS } from '../../data/troubleshoot';
 import { IOS } from '../../lib/colors';
 import { Icon, type IconName } from '../../components/Icon';
 import { ToolArt } from '../../components/svg/ToolArt';
 import { HistorySheet } from '../timer/SolveEditor';
+import { BeltCard } from '../../components/BeltCard';
 import { shareRecord } from '../../lib/shareCard';
 import { effectiveTime, median, rollingAverages, summarize } from '../../lib/stats';
 import { formatDate, formatDuration, formatTime, plural } from '../../lib/format';
@@ -21,7 +24,6 @@ const GRID = 'rgba(120,120,128,0.2)';
 const AXIS = '#8E8E93';
 
 const DAY = 86_400_000;
-const WEEK_GOAL_MS = 30 * 60_000;
 const dayKey = (t: number) => {
   const d = new Date(t);
   d.setHours(0, 0, 0, 0);
@@ -93,6 +95,9 @@ export function StatsPage() {
   const [showTable, setShowTable] = useState(false);
   const [showAllCombos, setShowAllCombos] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false);
+  const goalMs = (data.settings.weekGoalMin ?? 30) * 60_000;
+  const goalDays = data.settings.weekGoalDays ?? 3;
   const lockOf = (id: string | null) => data.locks.find((x) => x.id === id);
   const lockName = (id: string | null) => {
     const l = lockOf(id);
@@ -341,17 +346,30 @@ export function StatsPage() {
             size={128}
             rings={[
               { label: 'Úspěšnost', value: week.count ? week.solved / week.count : 0, color: IOS.green },
-              { label: 'Čas tréninku', value: week.time / WEEK_GOAL_MS, color: IOS.orange },
-              { label: 'Dny tréninku', value: week.days / 7, color: IOS.blue },
+              { label: 'Čas tréninku', value: week.time / goalMs, color: IOS.orange },
+              { label: 'Dny tréninku', value: week.days / goalDays, color: IOS.blue },
             ]}
           />
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
             <RingLegend color={IOS.green} label="Úspěšnost" value={week.count ? `${Math.round((week.solved / week.count) * 100)} %` : '—'} sub={`${week.solved} z ${week.count}`} />
-            <RingLegend color={IOS.orange} label="Čas tréninku" value={formatDuration(week.time)} sub={`cíl ${WEEK_GOAL_MS / 60000} min`} />
-            <RingLegend color={IOS.blue} label="Dny tréninku" value={`${week.days}/7`} sub={practice.current ? `série ${practice.current} ${plural(practice.current, 'den', 'dny', 'dní')}` : 'bez série'} />
+            <RingLegend color={IOS.orange} label="Čas tréninku" value={formatDuration(week.time)} sub={week.time >= goalMs ? 'cíl splněn' : `cíl ${goalMs / 60000} min`} />
+            <RingLegend color={IOS.blue} label="Dny tréninku" value={week.days >= goalDays ? `${week.days}` : `${week.days}/${goalDays}`} sub={week.days >= goalDays ? 'cíl splněn' : practice.current ? `série ${practice.current} ${plural(practice.current, 'den', 'dny', 'dní')}` : 'bez série'} />
           </div>
         </div>
       </Card>
+
+      <button type="button" onClick={() => setGoalOpen(true)} className="mt-1.5 w-full px-1 text-right text-[13px] font-medium text-slate-500 hover:text-slate-300">
+        Upravit týdenní cíl
+      </button>
+      <GoalSheet open={goalOpen} onClose={() => setGoalOpen(false)} />
+
+      {/* what keeps going wrong, from the tags under attempts */}
+      <Struggles solves={solves} />
+
+      {/* belt ladder: where you are and what gets you further */}
+      <div className="mt-3">
+        <BeltCard />
+      </div>
 
       {/* Fix attempts saved with the wrong lock, method or time */}
       <ListGroup className="mt-3">
@@ -856,5 +874,107 @@ function LockGroup<T extends Ranked>({
         <p className="px-4 pb-3 pl-[58px] text-[15px] font-medium text-slate-400">Zatím bez dat.</p>
       )}
     </ListGroup>
+  );
+}
+
+/** Weekly goal: minutes of practice and days with practice. */
+function GoalSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { data, updateSettings } = useStore();
+  const min = data.settings.weekGoalMin ?? 30;
+  const days = data.settings.weekGoalDays ?? 3;
+  return (
+    <Sheet open={open} onClose={onClose} title="Týdenní cíl">
+      <p className="px-1 text-[15px] text-slate-400">Krátce a často je lepší než jednou dlouho. Prsty si pamatují pocit z napínáku jen pár dní.</p>
+      <GroupLabel>Čas s otevíráním za týden</GroupLabel>
+      <Segmented
+        value={String(min)}
+        onChange={(v) => updateSettings({ weekGoalMin: +v })}
+        options={[15, 30, 60, 120].map((m) => ({ id: String(m), label: m < 60 ? `${m} min` : `${m / 60} h` }))}
+      />
+      <GroupLabel>Dny s tréninkem</GroupLabel>
+      <Segmented
+        value={String(days)}
+        onChange={(v) => updateSettings({ weekGoalDays: +v })}
+        options={[2, 3, 5, 7].map((d) => ({ id: String(d), label: `${d} ${plural(d, 'den', 'dny', 'dní')}` }))}
+      />
+      <p className="mt-3 px-1 text-[13px] text-slate-500">Počítá se čas změřený stopkami za posledních 7 dní.</p>
+    </Sheet>
+  );
+}
+
+/** "Na čem se zasekáváš" – counts problem tags from the last 60 days and links each to advice. */
+function Struggles({ solves }: { solves: SolveRecord[] }) {
+  const { navigate } = useStore();
+  const since = Date.now() - 60 * DAY;
+  const recent = solves.filter((s) => s.date >= since);
+  const tagged = recent.filter((s) => s.tags?.length);
+  // slowdown is measured against smooth ("hladce") attempts on the same lock, so an easy lock does not skew it
+  const cleanByLock = new Map<string, number[]>();
+  for (const s of tagged)
+    if (s.tags!.includes('clean') && Number.isFinite(effectiveTime(s))) {
+      const k = s.lockId ?? '-';
+      cleanByLock.set(k, [...(cleanByLock.get(k) ?? []), effectiveTime(s)]);
+    }
+  const counts = new Map<string, { n: number; ratios: number[] }>();
+  for (const s of tagged)
+    for (const t of s.tags!) {
+      const c = counts.get(t) ?? { n: 0, ratios: [] };
+      c.n++;
+      const ref = cleanByLock.get(s.lockId ?? '-');
+      const e = effectiveTime(s);
+      if (ref && Number.isFinite(e)) c.ratios.push(e / (median(ref) ?? e));
+      counts.set(t, c);
+    }
+  const problems = SOLVE_TAGS.filter((t) => !t.good && counts.has(t.id))
+    .map((t) => ({ tag: t, ...counts.get(t.id)! }))
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 3);
+  if (!problems.length) {
+    if (recent.length < 3) return null;
+    return (
+      <Card className="mt-3 flex items-start gap-3 p-4">
+        <IconTile icon="note" color={IOS.gray} size={34} />
+        <p className="text-[14px] text-slate-400">
+          <b className="font-medium text-slate-100">Tip:</b> po pokusu klepni na štítek, co se dělo (false set, přemačknuté…). Tady pak uvidíš, na čem se nejčastěji zasekáváš, a rovnou rady, jak to spravit.
+        </p>
+      </Card>
+    );
+  }
+  const max = problems[0].n;
+  return (
+    <Card className="mt-3 p-4">
+      <div className="flex items-baseline justify-between">
+        <span className="font-display text-[19px] font-medium text-slate-50">Na čem se zasekáváš</span>
+        <span className="text-[12px] font-medium text-slate-500">posledních 60 dní</span>
+      </div>
+      <div className="mt-3 space-y-3">
+        {problems.map(({ tag, n, ratios }) => {
+          const p = PROBLEMS.find((x) => x.id === tag.help);
+          const r = (ratios.length >= 2 ? median(ratios) : null) ?? NaN;
+          const slower = Number.isFinite(r) && r > 1.1 ? Math.round((r - 1) * 100) : NaN;
+          return (
+            <div key={tag.id}>
+              <div className="flex items-center justify-between gap-2 text-[15px]">
+                <span className="font-medium text-slate-100">{tag.label}</span>
+                <span className="font-mono text-[13px] text-slate-400">
+                  {n}× z {tagged.length}
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sep">
+                <div className="h-full rounded-full bg-brass-500" style={{ width: `${(n / max) * 100}%` }} />
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span className="text-[12px] text-slate-500">{Number.isFinite(slower) ? `pokus je pak typicky o ${slower} % delší než hladký na stejném zámku` : p?.short ?? ''}</span>
+                {p && (
+                  <button type="button" className="shrink-0 text-[13px] font-medium text-brass-500 hover:underline" onClick={() => navigate('library', { library: `help:${p.id}` })}>
+                    Jak na to →
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
   );
 }

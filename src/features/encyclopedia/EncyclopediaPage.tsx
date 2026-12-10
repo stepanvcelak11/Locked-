@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../../store/AppStore';
 import { useBackLayer } from '../../lib/backstack';
 import { BeltBadge, Button, Card, Chip, GroupLabel, IconTile, ListGroup, ListRow, PageHeader, SectionTitle, Segmented, SelectRow, BackButton } from '../../components/ui';
@@ -90,11 +90,15 @@ export function EncyclopediaPage() {
       return next;
     });
 
+  const glossaryQuery = useRef('');
   useEffect(() => {
     if (intent?.tab === 'library' && (intent.library || intent.root)) {
       if (intent.library === 'help') {
         setSection(null);
         setLibTab('help');
+      } else if (intent.library?.startsWith('glossary:')) {
+        glossaryQuery.current = intent.library.slice(9);
+        setSection('glossary');
       } else setSection(intent.root ? null : intent.library!);
       consumeIntent();
     }
@@ -249,7 +253,7 @@ export function EncyclopediaPage() {
       {cur.id === 'compat' && <Compat />}
       {cur.id === 'belts' && <Belts />}
       {cur.id === 'ethics' && <Ethics />}
-      {cur.id === 'glossary' && <Glossary />}
+      {cur.id === 'glossary' && <Glossary initial={glossaryQuery.current} />}
     </motion.div>
   );
 }
@@ -1203,8 +1207,8 @@ function Ethics() {
 
 /* ───────────────────────── Glossary ───────────────────────── */
 
-function Glossary() {
-  const [q, setQ] = useState('');
+function Glossary({ initial = '' }: { initial?: string }) {
+  const [q, setQ] = useState(initial);
   const list = useMemo(() => GLOSSARY.filter((g) => (g.term + g.def).toLowerCase().includes(q.toLowerCase())), [q]);
   return (
     <div>

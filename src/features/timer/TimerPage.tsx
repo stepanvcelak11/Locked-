@@ -8,6 +8,8 @@ import { vibrate } from '../../lib/haptics';
 import { BeltBadge, Button, Card, GroupLabel, IconTile, ListGroup, ListRow, SectionTitle, Segmented, SelectRow, Sheet, Switch } from '../../components/ui';
 import { IOS } from '../../lib/colors';
 import { Icon, type IconName } from '../../components/Icon';
+import { TagChips } from '../../components/TagChips';
+import { tagById } from '../../data/solveTags';
 import { TECHNIQUES } from '../../data/labels';
 import type { Penalty, SolveRecord, Technique, ToolItem } from '../../types';
 import { useAudioTrigger } from './useAudioTrigger';
@@ -356,7 +358,7 @@ export function TimerPage() {
           onClick={() =>
             shareRecord({ time: effectiveTime(last), lock: lock ? `${lock.brand} ${lock.name}` : 'bez zámku', belt: lock?.belt, technique: last.technique, date: last.date, title: 'Nový rekord!' }).catch(() => {})
           }
-          className="press mt-4 flex w-full items-center justify-center gap-2 rounded-[12px] bg-gradient-to-r from-[#ffb01a] to-[#ff6a2b] py-3.5 font-display text-[18px] font-medium text-white shadow-[0_1px_0_#c94e14]"
+          className="press mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#e2a92a]/50 bg-[#24262b] py-3.5 font-display text-[17px] font-medium text-[#f0c45a] shadow-[0_1px_0_#141518]"
         >
           <Icon name="trophy" size={18} /> Nový rekord! Sdílet
         </motion.button>
@@ -390,6 +392,13 @@ export function TimerPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {last && (phase === 'stopped' || phase === 'idle') && (
+        <div className="mt-3">
+          <div className="mb-1.5 text-[12px] font-medium uppercase tracking-wider text-slate-500">Co se dělo? <span className="normal-case tracking-normal">– nepovinné, ukáže se ve Statistikách</span></div>
+          <TagChips row tags={last.tags} onChange={(tags) => updateSolve(last.id, { tags })} />
+        </div>
+      )}
 
       {/* Three numbers that matter; the rest lives in Statistiky */}
       <div className="mt-4 grid grid-cols-3 gap-2.5 text-center">
@@ -426,6 +435,7 @@ export function TimerPage() {
                   {s.source === 'audio' && <Icon name="mic" size={13} />}
                   {s.source === 'gauntlet' && <Icon name="flag" size={13} />}
                   {s.note && <Icon name="note" size={13} />}
+                  {s.tags?.length ? <span className="truncate font-medium text-slate-500">· {s.tags.map((t) => tagById(t)?.label ?? t).join(', ')}</span> : null}
                 </span>
                 <span className="text-[13px] font-medium text-slate-500">{relativeDay(s.date)}</span>
               </button>

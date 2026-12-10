@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+const SearchSheet = lazy(() => import('./SearchSheet'));
 import { useStore } from '../store/AppStore';
 import { Icon, isIconName } from './Icon';
 import type { TabId } from '../types';
@@ -7,6 +9,8 @@ import { Button, GroupLabel, IconTile, ListGroup, ListRow, Segmented, Sheet, Swi
 import { IOS } from '../lib/colors';
 import { layerCount } from '../lib/backstack';
 import { exportFile, importFile, solvesToCsv } from '../lib/storage';
+import { backupDue, isPersisted, lastBackup, markBackup } from '../lib/backup';
+import { relativeDay } from '../lib/format';
 import { sound } from '../lib/audio';
 import { ETHICS } from '../data/library';
 
@@ -71,15 +75,40 @@ const TITLES: Record<TabId, string> = { home: 'Dílna', timer: 'Stopky', arcade:
 
 /** Top bar: transparent over the large title, solid with a compact title once scrolled. */
 export function TopBar() {
-  const { tab, navigate } = useStore();
+  const { tab, navigate, data } = useStore();
   const [open, setOpen] = useState(false);
+  const [search, setSearchState] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const setSearch = (v: boolean) => {
+    if (v) setSearched(true);
+    setSearchState(v);
+  };
+  const closeSearch = useCallback(() => setSearchState(false), []);
+  const [backupTick, setBackupTick] = useState(0);
+  useEffect(() => {
+    const on = () => setBackupTick((n) => n + 1);
+    window.addEventListener('locked:backup', on);
+    return () => window.removeEventListener('locked:backup', on);
+  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const due = useMemo(() => backupDue(data), [data, backupTick]);
   // Keyboard: Esc goes back (closes a sub-page, then returns to Dílna); 1–5 open sections from the desk
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearch(true);
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       if (document.querySelector('[role="dialog"]')) return; // sheets handle their own keys
+      if (e.key === '/') {
+        e.preventDefault();
+        setSearch(true);
+        return;
+      }
       if (e.key === 'Escape') {
         if (layerCount() > 0) history.back();
         else if (tab !== 'home') navigate('home');
@@ -127,12 +156,23 @@ export function TopBar() {
           >
             {TITLES[tab]}
           </motion.span>
-          <button onClick={() => setOpen(true)} className="press mt-1 flex h-10 w-10 items-center justify-center rounded-[10px] border border-edge bg-card text-slate-400 shadow-[0_1px_0_var(--color-edge)]" aria-label="Nastavení">
-            <Icon name="settings" size={21} strokeWidth={2.4} />
-          </button>
+          <div className="mt-1 flex items-center gap-2">
+            <button onClick={() => setSearch(true)} className="press flex h-10 w-10 items-center justify-center rounded-[10px] border border-edge bg-card text-slate-400 shadow-[0_1px_0_var(--color-edge)]" aria-label="Hledat (Ctrl+K)" title="Hledat (/)">
+              <Icon name="search" size={20} strokeWidth={2.4} />
+            </button>
+            <button onClick={() => setOpen(true)} className="press relative flex h-10 w-10 items-center justify-center rounded-[10px] border border-edge bg-card text-slate-400 shadow-[0_1px_0_var(--color-edge)]" aria-label={due ? 'Nastavení – je čas na zálohu' : 'Nastavení'}>
+              <Icon name="settings" size={21} strokeWidth={2.4} />
+              {due && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#e2a92a] ring-2 ring-card" />}
+            </button>
+          </div>
         </div>
       </header>
       <SettingsSheet open={open} onClose={() => setOpen(false)} />
+      {searched && (
+        <Suspense fallback={null}>
+          <SearchSheet open={search} onClose={closeSearch} />
+        </Suspense>
+      )}
     </>
   );
 }
@@ -143,6 +183,11 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState<null | 'empty' | 'samples'>(null);
   const [showEthics, setShowEthics] = useState(false);
+  const [last, setLast] = useState(lastBackup);
+  const [persisted, setPersisted] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (open) void isPersisted().then(setPersisted);
+  }, [open]);
 
   const downloadCsv = () => {
     const blob = new Blob([solvesToCsv(data)], { type: 'text/csv' });
@@ -249,11 +294,30 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
 
       <GroupLabel>Data a záloha</GroupLabel>
       <ListGroup>
-        <ListRow icon="download" color={IOS.blue} title="Exportovat zálohu" sub=".json – přenos na jiné zařízení" onClick={() => exportFile(data)} />
+        <ListRow
+          icon="download"
+          color={IOS.blue}
+          title="Exportovat zálohu"
+          sub={last ? `Naposledy ${relativeDay(last).toLowerCase()} · .json soubor` : 'Zatím nikdy · .json soubor'}
+          onClick={() => {
+            exportFile(data);
+            markBackup();
+            setLast(Date.now());
+          }}
+        />
         <ListRow icon="upload" color={IOS.green} title="Nahrát zálohu" onClick={() => fileRef.current?.click()} />
         <ListRow icon="list" color={IOS.gray} title="Exportovat časy do CSV" onClick={downloadCsv} last />
       </ListGroup>
-      <p className="mt-1.5 px-4 text-[13px] font-medium text-slate-400">Vše je uloženo jen v tomto zařízení a funguje offline.</p>
+      {backupDue(data) && (
+        <p className="mt-2 rounded-lg border border-[#e2a92a]/40 bg-[#e2a92a]/10 px-3 py-2 text-[13px] font-medium text-slate-200">
+          Máš tu {data.solves.length} pokusů a {data.locks.length} zámků jen v tomhle prohlížeči. Ulož si zálohu – při vymazání dat prohlížeče by zmizely.
+        </p>
+      )}
+      <p className="mt-1.5 px-4 text-[13px] font-medium text-slate-400">
+        Vše je uloženo jen v tomto zařízení a funguje offline.
+        {persisted === true && ' Prohlížeč má data uložená natrvalo.'}
+        {persisted === false && ' Prohlížeč je může při nedostatku místa smazat – záloha se vyplatí.'}
+      </p>
       <input
         ref={fileRef}
         type="file"

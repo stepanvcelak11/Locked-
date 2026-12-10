@@ -80,9 +80,9 @@ export async function importFile(file: File): Promise<AppData> {
 export function solvesToCsv(d: AppData): string {
   const lock = (id: string | null) => d.locks.find((l) => l.id === id)?.name ?? '';
   const tool = (id: string | null) => d.tools.find((l) => l.id === id)?.name ?? '';
-  const rows = [['datum', 'cas_ms', 'penalizace', 'zamek', 'planzeta', 'napinak', 'technika', 'poznamka']];
+  const rows = [['datum', 'cas_ms', 'penalizace', 'zamek', 'planzeta', 'napinak', 'technika', 'poznamka', 'stitky']];
   for (const s of d.solves) {
-    rows.push([new Date(s.date).toISOString(), String(s.time), s.penalty, lock(s.lockId), tool(s.pickId), tool(s.tensionId), s.technique, s.note]);
+    rows.push([new Date(s.date).toISOString(), String(s.time), s.penalty, lock(s.lockId), tool(s.pickId), tool(s.tensionId), s.technique, s.note, (s.tags ?? []).join(' ')]);
   }
   return rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
 }

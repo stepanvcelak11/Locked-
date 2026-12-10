@@ -9,7 +9,10 @@ import { summarize } from '../../lib/stats';
 import { formatTime } from '../../lib/format';
 import { GUIDES } from '../../data/guides';
 import { camera, flyIn, flyOut, reducedMotion } from '../../lib/camera';
-import type { TabId, ToolProfile } from '../../types';
+import type { Belt, TabId, ToolProfile } from '../../types';
+import { BeltKnot } from '../../components/BeltCard';
+import { beltProgress } from '../../lib/belts';
+import { beltOf } from '../../data/labels';
 
 /**
  * Dílna – the home screen is a workbench seen from above. Every object on it is a
@@ -107,6 +110,7 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
   }, [data.solves]);
   const best = useMemo(() => (lock ? summarize(data.solves.filter((s) => s.lockId === lock.id)).best : null), [data.solves, lock]);
   const badges = Object.keys(data.badges).length;
+  const belt = useMemo(() => beltProgress(data).current, [data]);
   const guidesRead = readGuides();
   const toolProfiles = useMemo(() => {
     const own = data.tools.filter((t) => t.category !== 'tension').map((t) => t.profile);
@@ -144,8 +148,8 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
         <DeskItem desk="gear-locks" tab="gear" extra={{ gear: 'locks' }} label="Zámky" icon="lock" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Moje zámky, ${data.locks.length}`}>
           <WallBoard locks={data.locks.map((l) => ({ id: l.id, formFactor: l.formFactor, mechanism: l.mechanism, belt: l.belt, open: opened.has(l.id) }))} />
         </DeskItem>
-        <DeskItem desk="stats" tab="stats" label="Statistiky" icon="chart" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Statistiky, ${badges} odznaků`}>
-          <TrophyShelf count={badges} />
+        <DeskItem desk="stats" tab="stats" label="Statistiky" icon="chart" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Statistiky, ${belt ? `${beltOf(belt).label.toLowerCase()} pás, ` : ''}${badges} odznaků`}>
+          <TrophyShelf count={badges} belt={belt} />
         </DeskItem>
       </div>
       </div>
@@ -304,11 +308,17 @@ function WallBoard({ locks }: { locks: { id: string; formFactor: Parameters<type
 
 const CUPS = ['#e2a92a', '#c9d1dd', '#c98a5a', '#e2a92a'];
 
-function TrophyShelf({ count }: { count: number }) {
-  const cups = Math.min(count, 3);
+function TrophyShelf({ count, belt }: { count: number; belt: Belt | null }) {
+  const cups = Math.min(count, belt ? 2 : 3);
   return (
     <div className="absolute inset-0">
       <div className="absolute inset-x-1 top-[18px] flex items-end justify-center gap-1">
+        {/* your belt, folded on the shelf */}
+        {belt && (
+          <span className="mb-0.5 mr-0.5" title={`${beltOf(belt).label} pás`}>
+            <BeltKnot belt={belt} size={46} />
+          </span>
+        )}
         {cups === 0 &&
           [0, 1].map((i) => (
             <span key={i} className="h-[58px] w-9 rounded-t-[10px] border border-dashed border-slate-600" />
@@ -316,7 +326,7 @@ function TrophyShelf({ count }: { count: number }) {
         {Array.from({ length: cups }, (_, i) => (
           <Trophy key={i} color={CUPS[i]} big={i === 0} />
         ))}
-        {count > 3 && <span className="stamp mb-1 ml-0.5 text-[15px] text-slate-400">+{count - 3}</span>}
+        {count > cups && <span className="stamp mb-1 ml-0.5 text-[15px] text-slate-400">+{count - cups}</span>}
       </div>
       <div className="plank absolute inset-x-0 top-[82px] h-3 rounded-[4px]" />
       <span className="absolute left-[18%] top-[94px] h-3 w-1.5 bg-[var(--wood-edge)]" />

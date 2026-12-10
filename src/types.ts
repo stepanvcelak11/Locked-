@@ -115,6 +115,8 @@ export interface SolveRecord {
   note: string;
   date: number;
   source: SolveSource;
+  /** quick after-attempt tags: what went wrong (ids of PROBLEMS) */
+  tags?: string[];
 }
 
 export type ChallengeKind = 'quiz-keyway' | 'quiz-xray' | 'gauntlet' | 'drill' | 'sim';
@@ -163,6 +165,10 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system';
   /** soft pin click on every tap (default on) */
   tapSounds?: boolean;
+  /** weekly practice goal in minutes (default 30) */
+  weekGoalMin?: number;
+  /** weekly goal: days with practice (default 3) */
+  weekGoalDays?: number;
 }
 
 export interface TimerConfig {

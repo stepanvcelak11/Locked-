@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { AppData, ChallengeResult, LockItem, Settings, SimLockSpec, SolveRecord, TabId, TimerConfig, ToolItem } from '../types';
+import type { AppData, Belt, ChallengeResult, LockItem, Settings, SimLockSpec, SolveRecord, TabId, TimerConfig, ToolItem } from '../types';
 import { loadData, saveData } from '../lib/storage';
 import { uid } from '../lib/id';
 import { BADGES, earnedBadges } from '../lib/badges';
@@ -8,6 +8,9 @@ import { setHapticsEnabled } from '../lib/haptics';
 import { dropLayers } from '../lib/backstack';
 import { createDefaultData } from '../data/defaults';
 import { todayKey } from '../lib/random';
+import { beltProgress } from '../lib/belts';
+import { requestPersist } from '../lib/backup';
+import { beltOf, beltRank } from '../data/labels';
 
 export interface Toast {
   id: string;
@@ -87,6 +90,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('pagehide', flush);
   }, [data]);
 
+  // once there is something worth keeping, ask the browser to keep it (no prompt in Chrome; Safari stops the 7-day wipe for installed apps)
+  const hasData = data.solves.length > 0 || data.locks.length > 0;
+  useEffect(() => {
+    if (hasData) void requestPersist();
+  }, [hasData]);
+
   // audio + haptics settings
   useEffect(() => {
     sound.setEnabled(data.settings.sound);
@@ -115,6 +124,17 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setToasts((ts) => [...ts.slice(-2), { ...t, id }]);
     window.setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 4200);
   }, []);
+
+  // a new belt is worth a celebration (not on start-up, only when it changes)
+  const beltRef = useRef<Belt | null | undefined>(undefined);
+  useEffect(() => {
+    const cur = beltProgress(data).current;
+    const prev = beltRef.current;
+    beltRef.current = cur;
+    if (prev === undefined || !cur || (prev && beltRank(cur) <= beltRank(prev))) return;
+    toast({ icon: 'trophy', title: `Nový pás: ${beltOf(cur).label.toLowerCase()}`, body: 'Otevřel jsi zámek o stupeň výš. V Statistikách uvidíš, co dál.', tone: 'brass' });
+    sound.achievement();
+  }, [data, toast]);
 
   // badge evaluation
   useEffect(() => {

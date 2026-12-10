@@ -6,6 +6,8 @@ import { TECHNIQUES } from '../../data/labels';
 import { IOS } from '../../lib/colors';
 import { Button, GroupLabel, ListGroup, Segmented, SelectRow, Sheet } from '../../components/ui';
 import { Icon } from '../../components/Icon';
+import { TagChips } from '../../components/TagChips';
+import { tagById } from '../../data/solveTags';
 import { shareRecord } from '../../lib/shareCard';
 import type { Penalty, SolveRecord, Technique } from '../../types';
 
@@ -153,6 +155,9 @@ export function SolveSheet({ id, onClose }: { id: string | null; onClose: () => 
               />
             </label>
           </div>
+
+          <GroupLabel>Co se dělo</GroupLabel>
+          <TagChips compact tags={s.tags} onChange={(tags) => updateSolve(s.id, { tags })} />
 
           <GroupLabel>Poznámka</GroupLabel>
           <textarea
@@ -380,6 +385,7 @@ export function HistorySheet({ open, onClose, lockId = null }: { open: boolean; 
                       <span className="block truncate text-[14px] text-slate-200">{lockName(s.lockId)}</span>
                       <span className="block truncate text-[12px] text-slate-400">
                         {s.technique} · {new Date(s.date).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}
+                        {s.tags?.length ? ` · ${s.tags.map((t) => tagById(t)?.label ?? t).join(', ')}` : ''}
                         {s.note ? ' · poznámka' : ''}
                       </span>
                     </span>
