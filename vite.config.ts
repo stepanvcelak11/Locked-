@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 
@@ -18,7 +18,10 @@ function serviceWorker(): Plugin {
           return statSync(p).isDirectory() ? walk(p) : [relative(publicDir, p).split('\\').join('/')];
         });
       const files = ['./', 'index.html', ...walk(publicDir), ...Object.keys(bundle)].filter((f) => !f.endsWith('.map'));
-      const version = createHash('sha1').update(files.join('|')).digest('hex').slice(0, 10);
+      // version follows file contents too, so an edited manifest or icon replaces the old cache
+      const h = createHash('sha1').update(files.join('|'));
+      walk(publicDir).forEach((f) => h.update(readFileSync(join(publicDir, f))));
+      const version = h.digest('hex').slice(0, 10);
       const source = `/* Locked service worker – generated at build time */
 const CACHE = 'locked-${version}';
 const PRECACHE = ${JSON.stringify(files.map((f) => (f.startsWith('./') ? f : './' + f)))};
@@ -36,6 +39,20 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // The manifest decides orientation, icons and start page of the installed app:
+  // always ask the network first so a reinstall never picks up a stale copy.
+  if (new URL(req.url).pathname.endsWith('.webmanifest')) {
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+          return res;
+        })
+        .catch(() => caches.match(req)),
+    );
+    return;
+  }
   // App shell: network-first so updates arrive, cache fallback for offline.
   if (req.mode === 'navigate') {
     event.respondWith(
