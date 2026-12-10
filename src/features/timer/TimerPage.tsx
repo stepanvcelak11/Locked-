@@ -324,7 +324,7 @@ export function TimerPage() {
             key={phase === 'stopped' ? lastId : 'live'}
             initial={phase === 'stopped' ? { scale: 1.08 } : false}
             animate={{ scale: 1 }}
-            className={`tabular mt-1 font-mono font-black leading-none tracking-tight drop-shadow-[0_3px_0_rgba(27,21,51,0.18)] ${mainText.length > 6 ? 'text-[46px]' : 'text-[62px]'}`}
+            className={`tabular mt-1 font-mono font-black leading-none tracking-tight [text-shadow:0_3px_0_rgba(27,21,51,0.18)] ${mainText.length > 6 ? 'text-[46px]' : 'text-[62px]'}`}
           >
             {mainText}
           </motion.div>
@@ -454,7 +454,7 @@ export function TimerPage() {
             transition={{ duration: 0.08 }}
             onPointerDown={() => stop()}
           >
-            <div ref={liveRef} className="font-mono text-[24vw] font-black leading-none tabular text-white drop-shadow-[0_4px_0_rgba(27,21,51,0.2)]">
+            <div ref={liveRef} className="font-mono text-[24vw] font-black leading-none tabular text-white [text-shadow:0_4px_0_rgba(27,21,51,0.2)]">
               {settings.hideTimeWhileRunning ? '••.••' : '0.00'}
             </div>
             <div className="mt-6 rounded-full bg-bad px-10 py-3.5 font-display text-xl font-semibold tracking-[0.25em] text-white shadow-[0_5px_0_#c2303d]">STOP</div>

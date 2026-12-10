@@ -79,7 +79,7 @@ export function LockShelf({ locks, value, onChange }: { locks: LockItem[]; value
               onClick={() => scroller.current?.scrollTo({ left: i * ITEM, behavior: 'smooth' })}
             >
               {l ? (
-                <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} className="h-[100px] w-[80px] drop-shadow-[0_4px_0_rgba(27,21,51,0.22)]" />
+                <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} className="h-[100px] w-[80px]" />
               ) : (
                 <span className="mb-1 flex h-[84px] w-[66px] items-center justify-center rounded-[18px] border-[3px] border-dashed border-slate-600 text-slate-500">
                   <Icon name="x" size={26} strokeWidth={2.8} />

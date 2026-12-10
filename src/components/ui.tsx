@@ -157,6 +157,15 @@ export function BeltBadge({ belt, size = 'md', showLabel = true }: { belt: Belt;
 }
 
 /** Bottom sheet with grabber. */
+/* Page scroll is frozen while any sheet is open. Counted, not "remember the previous value":
+   with a sheet opened from another sheet, closing both at once (Back, leaving the section)
+   restored the values in the wrong order and left the page unable to scroll. */
+let sheetLocks = 0;
+function lockScroll(d: 1 | -1) {
+  sheetLocks = Math.max(0, sheetLocks + d);
+  document.body.style.overflow = sheetLocks ? 'hidden' : '';
+}
+
 export function Sheet({
   open,
   onClose,
@@ -178,11 +187,10 @@ export function Sheet({
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    lockScroll(1);
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
+      lockScroll(-1);
     };
   }, [open, onClose]);
   return (
@@ -191,19 +199,19 @@ export function Sheet({
         <motion.div
           className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center"
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          animate={{ opacity: 1, transition: { duration: 0.18 } }}
           // stop catching taps the moment the sheet starts closing, even if the exit animation never reports completion
-          exit={{ opacity: 0, pointerEvents: 'none' }}
+          exit={{ opacity: 0, pointerEvents: 'none', transition: { duration: 0.18 } }}
         >
           <div className="absolute inset-0 bg-[#1b1533]/50" onClick={onClose} />
           <motion.div
             role="dialog"
             aria-modal="true"
             className={`relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-[30px] bg-ink-950 shadow-2xl sm:rounded-[30px] ${tall ? 'h-[94dvh]' : 'max-h-[94dvh]'}`}
-            initial={{ y: 80 }}
-            animate={{ y: 0 }}
-            exit={{ y: 120, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+            // a whole transform string + opacity run on the compositor (WAAPI), not frame by frame in JS
+            initial={{ transform: 'translateY(64px)', opacity: 0.6 }}
+            animate={{ transform: 'translateY(0px)', opacity: 1, transition: { duration: 0.26, ease: [0.2, 0.9, 0.3, 1] } }}
+            exit={{ transform: 'translateY(96px)', opacity: 0, transition: { duration: 0.16, ease: 'easeIn' } }}
           >
             <div className="mx-auto mt-2 h-[6px] w-11 rounded-full bg-fill-strong sm:hidden" />
             <div className="relative flex items-center justify-center px-14 pb-2 pt-2.5">

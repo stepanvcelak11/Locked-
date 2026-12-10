@@ -1,7 +1,7 @@
-import { motion } from 'framer-motion';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useStore, type NavIntent } from '../../store/AppStore';
 import { Icon, type IconName } from '../../components/Icon';
+import { WIDTH } from '../../components/Shell';
 import { LockArt } from '../../components/svg/LockArt';
 import { KitFan } from '../../components/svg/ToolArt';
 import { SECTION } from '../../lib/colors';
@@ -17,70 +17,120 @@ import type { TabId, ToolProfile } from '../../types';
  * board and the cutting mat are your locks and tools. The desk fills up as you do.
  */
 /* ─────────────── camera ───────────────
- * Tapping an object flies the camera into the desk until that object fills the
- * screen, and its section fades in as the close-up. Coming back, the camera pulls
- * out from the same object to the whole desk. Transform + opacity only (GPU). */
+ * Tapping an object flies the camera into the desk towards it, and its section fades in
+ * as the close-up. The desk stays mounted the whole time (only hidden while you are in a
+ * section), so neither direction has to rebuild it: the flight is a compositor-only
+ * transform + opacity animation that keeps running while React renders the section below. */
 
 type Go = { tab: TabId; extra?: Omit<NavIntent, 'tab' | 'stamp'> };
 const CameraCtx = createContext<(el: HTMLElement, key: string, go: Go) => void>(() => {});
 let lastKey: string | null = null;
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE_IN = 'cubic-bezier(0.5, 0, 0.25, 1)';
+const EASE_OUT = 'cubic-bezier(0.2, 0.75, 0.25, 1)';
 
+/** Transform that brings `el` to the middle of the screen. The zoom is capped: past ~2.4x
+ *  the GPU would have to re-rasterise the whole desk at a huge size on the first frame. */
 function cameraTransform(scene: HTMLElement, el: Element) {
   const S = scene.getBoundingClientRect();
   const R = el.getBoundingClientRect();
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const s = Math.min(vw / R.width, vh / R.height) * 0.94;
+  const s = Math.min(vw / R.width, vh / R.height, 2.4) * 0.94;
   const tx = vw / 2 - S.left - s * (R.left + R.width / 2 - S.left);
   const ty = vh / 2 - S.top - s * (R.top + R.height / 2 - S.top);
   return `translate(${tx}px, ${ty}px) scale(${s})`;
 }
 
 const FROM_TAB: Partial<Record<TabId, string>> = { timer: 'timer', library: 'library', arcade: 'arcade', stats: 'stats', gear: 'gear-locks' };
+const IDENTITY = 'translate(0px, 0px) scale(1)';
 
-export function WorkbenchPage() {
+export function WorkbenchPage({ tab }: { tab: TabId }) {
   const { data, updateSettings, navigate } = useStore();
   const sceneRef = useRef<HTMLDivElement>(null);
-  const busy = useRef(false);
+  const wrapRef = useRef<HTMLElement>(null);
+  const flying = useRef(false);
+  const prevTab = useRef(tab);
+  const [startHidden] = useState(tab !== 'home');
+
+  const park = useCallback(() => {
+    const wrap = wrapRef.current;
+    const scene = sceneRef.current;
+    flying.current = false;
+    document.documentElement.style.overflow = '';
+    delete document.documentElement.dataset.fly;
+    if (!wrap || !scene) return;
+    scene.getAnimations().forEach((a) => a.cancel());
+    wrap.removeAttribute('style');
+    wrap.hidden = true;
+  }, []);
 
   const fly = useCallback(
     (el: HTMLElement, key: string, go: Go) => {
       const scene = sceneRef.current;
-      if (!scene || reducedMotion() || busy.current) {
-        if (!busy.current) navigate(go.tab, go.extra);
+      const wrap = wrapRef.current;
+      if (flying.current) return;
+      if (!scene || !wrap || reducedMotion()) {
+        navigate(go.tab, go.extra);
         return;
       }
-      busy.current = true;
+      flying.current = true;
       lastKey = key;
       const T = cameraTransform(scene, el);
+      // lift the desk out of the page exactly where it is, so the section can render beneath it
+      const r = wrap.getBoundingClientRect();
+      Object.assign(wrap.style, { position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, margin: '0', maxWidth: 'none', zIndex: '20', pointerEvents: 'none' });
       document.documentElement.style.overflow = 'hidden';
-      const dur = 520;
-      scene.animate([{ transform: 'translate(0px, 0px) scale(1)' }, { transform: T }], { duration: dur, easing: 'cubic-bezier(0.55, 0, 0.3, 1)', fill: 'forwards' });
-      const fade = scene.animate([{ opacity: 1 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' });
-      fade.onfinish = () => navigate(go.tab, go.extra);
+      document.documentElement.dataset.fly = '';
+      const dur = 440;
+      scene.animate([{ transform: IDENTITY }, { transform: T }], { duration: dur, easing: EASE_IN, fill: 'forwards' });
+      const fade = scene.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' });
+      fade.onfinish = park;
+      // never leave the page frozen if the browser drops the animation's finish event
+      window.setTimeout(() => flying.current && park(), dur + 500);
+      // let the flight's first frames reach the compositor, then build the section underneath
+      requestAnimationFrame(() => requestAnimationFrame(() => startTransition(() => navigate(go.tab, go.extra))));
     },
-    [navigate],
+    [navigate, park],
   );
 
-  // coming back from a section: start close up on its object and pull out to the whole desk
   useLayoutEffect(() => {
-    const prev = document.documentElement.dataset.section as TabId | undefined;
+    const prev = prevTab.current;
+    prevTab.current = tab;
+    if (prev === tab) return;
+    const wrap = wrapRef.current;
     const scene = sceneRef.current;
-    if (!scene || !prev || prev === 'home' || reducedMotion()) return;
+    if (!wrap || !scene) return;
+    if (tab !== 'home') {
+      // left by the keyboard, a post-it link or a deep link: no flight, just step aside
+      if (!flying.current) park();
+      return;
+    }
+    // coming back: the desk is still here, unhide it and pull out from the object you were in
+    scene.getAnimations().forEach((a) => a.cancel());
+    flying.current = false;
+    wrap.removeAttribute('style');
+    wrap.hidden = false;
+    document.documentElement.style.overflow = '';
+    delete document.documentElement.dataset.fly;
+    window.scrollTo(0, 0);
+    if (reducedMotion()) return;
     const key = lastKey && (lastKey.startsWith(prev) || (prev === 'gear' && lastKey.startsWith('gear'))) ? lastKey : FROM_TAB[prev];
     const el = key ? scene.querySelector(`[data-desk="${key}"]`) : null;
-    if (!el) return;
+    if (!el) {
+      scene.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+      return;
+    }
     const T = cameraTransform(scene, el);
     scene.animate(
       [
         { transform: T, opacity: 0 },
-        { transform: T, opacity: 1, offset: 0.18 },
-        { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+        { transform: T, opacity: 1, offset: 0.2 },
+        { transform: IDENTITY, opacity: 1 },
       ],
-      { duration: 560, easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)' },
+      { duration: 480, easing: EASE_OUT },
     );
-  }, []);
+  }, [tab, park]);
 
   useEffect(
     () => () => {
@@ -98,7 +148,6 @@ export function WorkbenchPage() {
     return s;
   }, [data.solves]);
   const best = useMemo(() => (lock ? summarize(data.solves.filter((s) => s.lockId === lock.id)).best : null), [data.solves, lock]);
-  const overallBest = useMemo(() => summarize(data.solves).best, [data.solves]);
   const badges = Object.keys(data.badges).length;
   const guidesRead = readGuides();
   const toolProfiles = useMemo(() => {
@@ -113,11 +162,14 @@ export function WorkbenchPage() {
     if (!data.locks.length) return { text: 'Pověs na nástěnku svůj první zámek', tab: 'gear' as TabId, extra: { gear: 'locks' as const } };
     if (!data.solves.length) return { text: 'Upni zámek do svěráku a změř první čas', tab: 'timer' as TabId };
     if (guidesRead < 3) return { text: 'Dočti si v sešitě základy', tab: 'library' as TabId };
-    return { text: `Překonej svůj rekord ${formatTime(overallBest)}`, tab: 'timer' as TabId };
+    // a record only means something on its own lock
+    if (lock && best != null && Number.isFinite(best)) return { text: `Překonej ${formatTime(best)} na ${lock.name}`, tab: 'timer' as TabId };
+    return { text: 'Změř si čas na zámku ve svěráku', tab: 'timer' as TabId };
   })();
 
   return (
     <CameraCtx.Provider value={fly}>
+    <main ref={wrapRef} hidden={startHidden} className={`relative mx-auto px-4 pb-[calc(1rem+var(--safe-bottom))] ${WIDTH.home}`}>
     <div ref={sceneRef} className="origin-top-left pt-1 short:grid short:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] short:items-start short:gap-4">
       <div>
       {/* header: title + a post-it with the next step */}
@@ -169,7 +221,7 @@ export function WorkbenchPage() {
                   <span key={i} className="w-px bg-white" style={{ height: i % 4 === 0 ? 10 : 5 }} />
                 ))}
               </span>
-              <KitFan profiles={toolProfiles} className="absolute inset-x-0 bottom-0 top-2 mx-auto h-[calc(100%-8px)] w-full max-w-[360px] drop-shadow-[0_3px_0_rgba(0,0,0,0.25)]" />
+              <KitFan profiles={toolProfiles} className="absolute inset-x-0 bottom-0 top-2 mx-auto h-[calc(100%-8px)] w-full max-w-[360px]" />
             </div>
           </DeskItem>
         </div>
@@ -179,6 +231,7 @@ export function WorkbenchPage() {
         <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline"> · klávesy 1–5, Esc zpět</span>
       </p>
     </div>
+    </main>
     </CameraCtx.Provider>
   );
 }
@@ -226,15 +279,12 @@ function DeskItem({
   const fly = useContext(CameraCtx);
   const color = SECTION[tab as keyof typeof SECTION] ?? SECTION.timer;
   return (
-    <motion.button
+    <button
       ref={ref}
       type="button"
       data-desk={desk}
       aria-label={ariaLabel ?? label}
-      className={`group relative block w-full rounded-[22px] text-left outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)] ${className}`}
-      whileHover={{ y: -3 }}
-      whileTap={{ scale: 0.96 }}
-      transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+      className={`desk-item group relative block w-full rounded-[22px] text-left outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)] ${className}`}
       onClick={() => fly(ref.current!, desk, { tab, extra })}
     >
       {children}
@@ -245,7 +295,7 @@ function DeskItem({
         <Icon name={icon} size={14} strokeWidth={2.6} />
         {label}
       </span>
-    </motion.button>
+    </button>
   );
 }
 
@@ -253,19 +303,17 @@ function PostIt({ text, go }: { text: string; go: Go }) {
   const ref = useRef<HTMLButtonElement>(null);
   const fly = useContext(CameraCtx);
   return (
-    <motion.button
+    <button
       ref={ref}
       type="button"
       data-desk={`${go.tab}-postit`}
-      className="postit mt-1 w-[136px] shrink-0 rotate-[3deg] rounded-[4px] px-3 pb-2.5 pt-4 text-left wide:w-[200px]"
-      whileHover={{ rotate: 0 }}
-      whileTap={{ scale: 0.95 }}
+      className="desk-item postit mt-1 w-[136px] shrink-0 rotate-[3deg] rounded-[4px] px-3 pb-2.5 pt-4 text-left wide:w-[200px] [@media(hover:hover)]:hover:rotate-0"
       onClick={() => fly(ref.current!, `${go.tab}-postit`, go)}
     >
       <span className="tape -top-2.5 left-1/2 -translate-x-1/2 rotate-[-4deg]" style={{ width: 52, height: 16 }} />
       <span className="block font-hand text-[13px] font-bold uppercase tracking-wide opacity-60">Kam dál</span>
       <span className="block font-hand text-[19px] leading-[1.05]">{text} →</span>
-    </motion.button>
+    </button>
   );
 }
 
@@ -283,12 +331,12 @@ function WallBoard({ locks }: { locks: { id: string; formFactor: Parameters<type
       {shown.map((l, i) => (
         <span
           key={l.id}
-          className={`hang relative flex w-[46px] shrink-0 flex-col items-center wide:w-[56px] roomy:w-[84px] ${i >= 4 ? 'hidden wide:flex' : ''}`}
-          style={{ animationDelay: `${0.2 + i * 0.12}s`, ['--hang' as string]: i % 2 ? '-6deg' : '6deg' }}
+          className={`hang ${i % 2 ? 'hang-l' : ''} relative flex w-[46px] shrink-0 flex-col items-center wide:w-[56px] roomy:w-[84px] ${i >= 4 ? 'hidden wide:flex' : ''}`}
+          style={{ animationDelay: `${0.2 + i * 0.12}s` }}
         >
           <span className="h-2.5 w-2.5 rounded-full bg-[#7d8594] shadow-[inset_0_-2px_0_rgba(0,0,0,0.25)]" />
           <span className="h-2 w-[3px] bg-[#9aa1ad]" />
-          <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} open={l.open} className="-mt-0.5 h-[64px] roomy:h-[110px] w-full drop-shadow-[0_3px_0_rgba(27,21,51,0.2)]" />
+          <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} open={l.open} className="-mt-0.5 h-[64px] roomy:h-[110px] w-full" />
         </span>
       ))}
     </div>
@@ -387,13 +435,12 @@ function Vise({ lock, name, best }: { lock: { formFactor: Parameters<typeof Lock
 /* Desk lamp: switching it on turns the app into night mode. */
 function Lamp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
-    <motion.button
+    <button
       type="button"
       onClick={onToggle}
-      className="absolute bottom-0 left-0 top-0 z-10 w-[56px] outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)]"
+      className="desk-item absolute bottom-0 left-0 top-0 z-10 w-[56px] outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)]"
       aria-label={on ? 'Zhasnout lampu (světlý režim)' : 'Rozsvítit lampu (tmavý režim)'}
       aria-pressed={on}
-      whileTap={{ scale: 0.92 }}
     >
       <svg viewBox="0 0 56 170" className="h-full w-full overflow-visible" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
         {on && <path d="M40 30L120 150H-4z" fill="#ffd36e" opacity="0.18" />}
@@ -406,7 +453,7 @@ function Lamp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
         </g>
         {on && <circle cx="34" cy="52" r="10" fill="#fff3b0" opacity="0.7" />}
       </svg>
-    </motion.button>
+    </button>
   );
 }
 

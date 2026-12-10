@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { AppStoreProvider, useStore } from './store/AppStore';
 import { EthicsGate, SystemBanners, TapSounds, Toasts, TopBar, WIDTH } from './components/Shell';
@@ -27,11 +26,10 @@ function Loading() {
   return (
     <div className="flex h-64 items-end justify-center gap-2 pb-24" role="status" aria-label="Načítám">
       {[0, 1, 2, 3].map((i) => (
-        <motion.span
+        <span
           key={i}
-          className="h-9 w-3.5 rounded-[5px] bg-brass-500 shadow-[0_3px_0_var(--tint-shade)]"
-          animate={{ y: [0, -14, 0] }}
-          transition={{ repeat: Infinity, duration: 0.7, delay: i * 0.12, ease: 'easeInOut' }}
+          className="loading-pin h-9 w-3.5 rounded-[5px] bg-brass-500 shadow-[0_3px_0_var(--tint-shade)]"
+          style={{ animationDelay: `${i * 0.12}s` }}
         />
       ))}
     </div>
@@ -62,33 +60,34 @@ function Screens() {
   useEffect(() => {
     document.documentElement.dataset.section = tab;
   }, [tab]);
+  // timer, gear and library have their own desk material as the page background
+  const wash = tab === 'home' || tab === 'arcade' || tab === 'stats';
   return (
     <>
-    {/* soft wash of the section colour behind the large title */}
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-80 overflow-hidden">
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--tint) 20%, transparent), transparent)' }} />
-      <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full" style={{ background: 'color-mix(in srgb, var(--tint) 22%, transparent)' }} />
-      <div className="absolute -right-4 top-24 h-16 w-16 rounded-full" style={{ background: 'color-mix(in srgb, var(--tint) 14%, transparent)' }} />
-    </div>
-    <main className={`relative mx-auto px-4 pb-[calc(1rem+var(--safe-bottom))] pt-0 ${WIDTH[tab]}`}>
-      <motion.div
-        key={tab}
-        // a section arrives as the close-up of the desk object the camera flew into
-        initial={tab === 'home' ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={tab === 'home' ? { duration: 0.12 } : { duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
-        style={{ transformOrigin: '50% 30%' }}
-      >
+    {wash && (
+      /* soft wash of the section colour behind the large title */
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-80 overflow-hidden">
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--tint) 20%, transparent), transparent)' }} />
+        <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full" style={{ background: 'color-mix(in srgb, var(--tint) 22%, transparent)' }} />
+        <div className="absolute -right-4 top-24 h-16 w-16 rounded-full" style={{ background: 'color-mix(in srgb, var(--tint) 14%, transparent)' }} />
+      </div>
+    )}
+    {/* the desk is never unmounted: flying into an object and back costs no rebuild */}
+    <WorkbenchPage tab={tab} />
+    {tab !== 'home' && (
+      <main className={`relative mx-auto px-4 pb-[calc(1rem+var(--safe-bottom))] pt-0 ${WIDTH[tab]}`}>
+        {/* a section arrives as the close-up of the desk object the camera flew into (CSS, compositor-only) */}
+        <div key={tab} className="section-in">
           <Suspense fallback={<Loading />}>
-            {tab === 'home' && <WorkbenchPage />}
             {tab === 'timer' && <TimerPage />}
             {tab === 'arcade' && <ArcadePage />}
             {tab === 'library' && <EncyclopediaPage />}
             {tab === 'gear' && <GearPage />}
             {tab === 'stats' && <StatsPage />}
           </Suspense>
-      </motion.div>
-    </main>
+        </div>
+      </main>
+    )}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useStore } from '../../store/AppStore';
@@ -32,7 +32,7 @@ function TimeTooltip({ active, payload }: { active?: boolean; payload?: { payloa
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   return (
-    <div className="rounded-2xl border border-sep bg-ink-900/95 px-3.5 py-2.5 text-xs shadow-xl backdrop-blur">
+    <div className="rounded-2xl border border-sep bg-ink-900 px-3.5 py-2.5 text-xs shadow-xl">
       <div className="mb-1 text-slate-400">
         Pokus {p.idx} · {formatDate(p.date)}
       </div>
@@ -75,10 +75,24 @@ export function StatsPage() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
   }, [solves]);
   const [lockId, setLockId] = useState<string | null>(() => lockIds[0] ?? null);
+  // records are only comparable on one lock: a record on an easy lock says nothing about a hard one
+  const [recLock, setRecLock] = useState<string | null>(() => {
+    const cur = data.timerConfig.lockId;
+    return cur && lockIds.includes(cur) ? cur : lockIds[0] ?? null;
+  });
+  const [view, setView] = useState<'overview' | 'progress' | 'gear'>('overview');
+  // keep the chosen lock's chip in view (only the row scrolls sideways, never the page)
+  const recRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = recRow.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !chip) return;
+    const left = chip.offsetLeft - row.offsetLeft;
+    if (left < row.scrollLeft || left + chip.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, left - 16);
+  }, [recLock, view]);
   const [showTable, setShowTable] = useState(false);
   const [showAllCombos, setShowAllCombos] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [view, setView] = useState<'overview' | 'progress' | 'gear'>('overview');
   const lockOf = (id: string | null) => data.locks.find((x) => x.id === id);
   const lockName = (id: string | null) => {
     const l = lockOf(id);
@@ -102,9 +116,16 @@ export function StatsPage() {
     });
     return best as { v: number; lock: string } | null;
   };
-  const ao5 = bestAo(5);
-  const ao12 = bestAo(12);
-  const pbSolve = solves.filter((s) => Number.isFinite(effectiveTime(s))).sort((a, b) => effectiveTime(a) - effectiveTime(b))[0];
+  const recEntry = recLock ? perLock.find((p) => p.lock.id === recLock) ?? null : null;
+  const recSolves = recEntry ? recEntry.solves : solves;
+  const lockAo = (n: number) => {
+    const v = recEntry?.sum.averages.find((x) => x.n === n)?.best;
+    return v != null && Number.isFinite(v) ? { v, lock: '' } : null;
+  };
+  const ao5 = recEntry ? lockAo(5) : bestAo(5);
+  const ao12 = recEntry ? lockAo(12) : bestAo(12);
+  const pbSolve = recSolves.filter((s) => Number.isFinite(effectiveTime(s))).sort((a, b) => effectiveTime(a) - effectiveTime(b))[0];
+  const beltWord = (b?: Belt) => (b ? `${beltOf(b).label.toLowerCase()} pás` : 'bez pásu');
 
   // practice days & streaks
   const practice = useMemo(() => {
@@ -347,12 +368,58 @@ export function StatsPage() {
 
       {/* Records */}
       <SectionTitle>Osobní rekordy</SectionTitle>
+      {/* which lock the records belong to */}
+      {lockIds.length > 0 && (
+        <div ref={recRow} className="scrollbar-none -mx-4 mb-2 flex gap-2 overflow-x-auto px-4">
+          {lockIds.map((id) => (
+            <LockChip key={id} active={recLock === id} belt={lockOf(id)?.belt} onClick={() => setRecLock(id)}>
+              {lockName(id)}
+            </LockChip>
+          ))}
+          {lockIds.length > 1 && (
+            <LockChip active={recLock === null} onClick={() => setRecLock(null)}>
+              Všechny zámky
+            </LockChip>
+          )}
+        </div>
+      )}
+      <p className="mb-3 px-1 text-[13px] font-semibold leading-snug text-slate-400">
+        {recEntry ? (
+          <>
+            Rekordy jen pro <b className="text-slate-200">{lockName(recEntry.lock.id)}</b> ({beltWord(recEntry.lock.belt)} · {recEntry.solves.length}{' '}
+            {plural(recEntry.solves.length, 'pokus', 'pokusy', 'pokusů')}). Časy z jiných zámků se sem nemíchají.
+          </>
+        ) : (
+          <>Nejlepší časy napříč zámky. U každého je napsané, na jakém zámku padl – lehký zámek dá vždycky rychlejší čas než těžký.</>
+        )}
+      </p>
       {/* records hang as key tags on two steel rails */}
       <KeyRail
         tags={[
-          { icon: 'trophy', color: IOS.orange, label: 'Nejrychlejší', value: formatTime(all.best), sub: pbSolve ? lockName(pbSolve.lockId) : 'zatím žádné' },
-          { icon: 'target', color: IOS.purple, label: 'Průměr z 5', value: formatTime(ao5?.v), sub: ao5?.lock ?? 'chce 5 pokusů na zámku' },
-          { icon: 'star', color: IOS.teal, label: 'Průměr z 12', value: formatTime(ao12?.v), sub: ao12?.lock ?? 'chce 12 pokusů na zámku' },
+          {
+            icon: 'trophy',
+            color: IOS.orange,
+            label: 'Nejrychlejší',
+            value: formatTime(pbSolve ? effectiveTime(pbSolve) : null),
+            sub: pbSolve ? (recEntry ? formatDate(pbSolve.date) : lockName(pbSolve.lockId)) : 'zatím žádné',
+            belt: !recEntry && pbSolve ? lockOf(pbSolve.lockId)?.belt : undefined,
+          },
+          {
+            icon: 'target',
+            color: IOS.purple,
+            label: 'Průměr z 5',
+            value: formatTime(ao5?.v),
+            sub: ao5 ? ao5.lock || 'nejlepších 5 v řadě' : 'chce 5 pokusů na zámku',
+            belt: !recEntry && ao5 ? perLock.find((p) => `${p.lock.brand} ${p.lock.name}` === ao5.lock)?.lock.belt : undefined,
+          },
+          {
+            icon: 'star',
+            color: IOS.teal,
+            label: 'Průměr z 12',
+            value: formatTime(ao12?.v),
+            sub: ao12 ? ao12.lock || 'nejlepších 12 v řadě' : 'chce 12 pokusů na zámku',
+            belt: !recEntry && ao12 ? perLock.find((p) => `${p.lock.brand} ${p.lock.name}` === ao12.lock)?.lock.belt : undefined,
+          },
           { icon: 'flame', color: IOS.red, label: 'Nejdelší série', value: `${practice.longest} ${plural(practice.longest, 'den', 'dny', 'dní')}`, sub: `${formatDuration(all.totalTime)} u stopek` },
         ]}
       />
@@ -370,7 +437,7 @@ export function StatsPage() {
             }).catch(() => {})
           }
         >
-          Sdílet rekord jako obrázek
+          {recEntry ? 'Sdílet rekord na tomhle zámku' : 'Sdílet rekord jako obrázek'}
         </Button>
       )}
         </>
@@ -664,7 +731,7 @@ export function StatsPage() {
   );
 }
 
-type Tag = { icon: IconName; color: string; label: string; value: string; sub: string };
+type Tag = { icon: IconName; color: string; label: string; value: string; sub: string; belt?: Belt };
 
 /** Personal records as metal key tags hanging from rails, two per rail. */
 function KeyRail({ tags }: { tags: Tag[] }) {
@@ -688,14 +755,8 @@ function KeyRail({ tags }: { tags: Tag[] }) {
 
 function KeyTag({ tag: t, swing }: { tag: Tag; swing: number }) {
   return (
-    <motion.div
-      className="relative flex flex-col items-center pt-0.5"
-      style={{ transformOrigin: '50% 6px' }}
-      initial={{ rotate: swing * 14 }}
-      animate={{ rotate: swing * 2.5 }}
-      whileTap={{ rotate: swing * -8 }}
-      transition={{ type: 'spring', stiffness: 90, damping: 5 }}
-    >
+    // swings once on its ring and settles (CSS, compositor-only)
+    <div className={`hang relative flex flex-col items-center pt-0.5 ${swing > 0 ? '' : 'hang-l'}`} style={{ transformOrigin: '50% 6px' }}>
       {/* split ring round the rail */}
       <span className="relative z-10 h-6 w-6 rounded-full border-[3.5px] border-[#9aa2b1] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]" />
       <div
@@ -712,9 +773,12 @@ function KeyTag({ tag: t, swing }: { tag: Tag; swing: number }) {
           <Icon name={t.icon} size={13} strokeWidth={2.8} /> {t.label}
         </span>
         <div className="stamp mt-0.5 text-[24px] leading-tight text-slate-50">{t.value}</div>
-        <div className="truncate text-[11px] font-bold text-slate-400">{t.sub}</div>
+        <div className="flex items-center justify-center gap-1 text-[11px] font-bold text-slate-400">
+          {t.belt && <span className="h-2 w-2 shrink-0 rounded-full ring-1 ring-sep" style={{ background: beltOf(t.belt).color }} title={`${beltOf(t.belt).label} pás`} />}
+          <span className="truncate">{t.sub}</span>
+        </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -737,6 +801,7 @@ function LockChip({ active, belt, onClick, children }: { active: boolean; belt?:
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={`press mb-1 flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 px-3.5 py-1.5 text-[14px] font-extrabold ${
         active ? 'border-transparent bg-brass-500 text-white shadow-[0_3px_0_var(--tint-shade)]' : 'border-edge bg-card text-slate-300 shadow-[0_3px_0_var(--color-edge)]'
       }`}

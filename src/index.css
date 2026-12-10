@@ -597,28 +597,28 @@ select.field {
   }
 }
 
-/* a lock hung on a hook swings once and settles (compositor-only transform, own layer) */
+/* a lock hung on a hook swings once and settles. Literal angles (no var() in keyframes)
+   and no permanent will-change, so the compositor runs it and frees the layer afterwards. */
 @keyframes hang {
-  0% {
-    transform: rotate(var(--hang, 6deg));
-  }
-  28% {
-    transform: rotate(calc(var(--hang, 6deg) * -0.55));
-  }
-  52% {
-    transform: rotate(calc(var(--hang, 6deg) * 0.28));
-  }
-  74% {
-    transform: rotate(calc(var(--hang, 6deg) * -0.1));
-  }
-  100% {
-    transform: rotate(0deg);
-  }
+  0% { transform: rotate(6deg); }
+  28% { transform: rotate(-3.3deg); }
+  52% { transform: rotate(1.7deg); }
+  74% { transform: rotate(-0.6deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes hang-l {
+  0% { transform: rotate(-6deg); }
+  28% { transform: rotate(3.3deg); }
+  52% { transform: rotate(-1.7deg); }
+  74% { transform: rotate(0.6deg); }
+  100% { transform: rotate(0deg); }
 }
 .hang {
   transform-origin: 50% 0;
-  will-change: transform;
-  animation: hang 1.5s cubic-bezier(0.37, 0, 0.63, 1) both;
+  animation: hang 1.3s cubic-bezier(0.37, 0, 0.63, 1) both;
+}
+.hang.hang-l {
+  animation-name: hang-l;
 }
 /* acrylic lock pins hop once when the desk appears */
 @keyframes pin-pop {
@@ -632,4 +632,66 @@ select.field {
 }
 .pin-pop {
   animation: pin-pop 0.5s ease-out both;
+}
+
+/* ───────── motion that stays smooth on slow tablets ─────────
+   Everything below animates only transform and opacity, which the GPU compositor runs
+   on its own, so it keeps going even while React is busy building a page. */
+
+/* desk objects: press feedback in CSS instead of JS springs */
+.desk-item {
+  transition: translate 0.16s ease-out, scale 0.12s ease-out, rotate 0.2s ease-out;
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  .desk-item:hover {
+    translate: 0 -3px;
+  }
+}
+.desk-item:active {
+  scale: 0.96;
+}
+
+/* a section fades in as the close-up of the object the camera flew into */
+@keyframes section-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+.section-in {
+  transform-origin: 50% 25%;
+  animation: section-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+/* arriving by flight: wait until the desk has mostly faded out */
+:root[data-fly] .section-in {
+  animation-delay: 0.2s;
+}
+
+@keyframes loading-pin {
+  50% {
+    transform: translateY(-14px);
+  }
+}
+.loading-pin {
+  animation: loading-pin 0.7s ease-in-out infinite;
+}
+
+/* ───────── each section sits on its own desk material ─────────
+   Painted once on the fixed background layer, so scrolling never repaints it. */
+/* Stopky: the vise is clamped to the wooden bench */
+:root[data-section='timer'] body::before {
+  background-color: var(--wood-2);
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 158px, rgba(0, 0, 0, 0.1) 158px 160px),
+    repeating-linear-gradient(178deg, var(--wood-grain) 0 1px, transparent 1px 11px),
+    linear-gradient(180deg, var(--wood-1), var(--wood-2));
+  background-size: auto;
+}
+/* Výbava: the whole wall is the pegboard */
+:root[data-section='gear'] body::before {
+  background-color: var(--peg);
+  background-image: radial-gradient(circle, var(--peg-hole) 2.1px, transparent 2.6px);
+  background-size: 24px 24px;
+  background-position: 12px 12px;
 }

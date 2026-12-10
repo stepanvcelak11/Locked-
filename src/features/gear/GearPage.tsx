@@ -82,7 +82,7 @@ function LockVault() {
                   <button key={l.id} type="button" onClick={() => setOpenId(l.id)} className="group flex min-w-0 flex-col items-center text-center">
                     {/* peg + hook */}
                     <span className="relative z-10 h-3.5 w-3.5 rounded-full border-2 border-[#7d8594] bg-[#d5dae3] shadow-[0_2px_0_rgba(27,21,51,0.25)]" />
-                    <span className="hang -mt-1 block" style={{ animationDelay: `${Math.min(i, 8) * 0.06}s`, ['--hang' as string]: i % 2 ? '-6deg' : '6deg' }}>
+                    <span className={`hang -mt-1 block ${i % 2 ? 'hang-l' : ''}`} style={{ animationDelay: `${Math.min(i, 8) * 0.06}s` }}>
                       <span className="mx-auto block h-3 w-[3px] rounded-full bg-[#9aa1ad]" />
                       {l.photo ? (
                         <span className="relative block">
@@ -90,7 +90,7 @@ function LockVault() {
                           <span className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-white" style={{ background: belt.color }} />
                         </span>
                       ) : (
-                        <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} open={opened} className="mx-auto h-[88px] w-[72px] drop-shadow-[0_3px_0_rgba(27,21,51,0.18)]" />
+                        <LockArt formFactor={l.formFactor} mechanism={l.mechanism} belt={l.belt} open={opened} className="mx-auto h-[88px] w-[72px]" />
                       )}
                     </span>
                     <span className="mt-1.5 w-full rounded-[12px] bg-card px-1.5 py-1 shadow-[0_2px_0_var(--peg-edge)]">
