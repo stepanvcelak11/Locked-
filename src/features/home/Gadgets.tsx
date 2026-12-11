@@ -21,7 +21,7 @@ const MONTHS = ['LED', 'ÚNO', 'BŘE', 'DUB', 'KVĚ', 'ČVN', 'ČVC', 'SRP', 'Z�
  * (radio = sound, phone = vibration) or answers a question with one tap
  * (calendar = tip of the day, dice = which lock now, hourglass = weekly goal, mug = streak).
  */
-export function DeskGadgets({ peek }: { peek: Record<string, Peek> }) {
+export function useDeskGadgets(peek: Record<string, Peek>) {
   const { data, updateSettings, setTimerConfig, toast } = useStore();
   const s = data.settings;
   const [anim, setAnim] = useState<Record<string, number>>({});
@@ -131,33 +131,43 @@ export function DeskGadgets({ peek }: { peek: Record<string, Peek> }) {
   const pTime = Math.min(1, week.time / goalMs);
   const now = new Date();
 
-  return (
-    <div className="[grid-area:tray] flex items-end justify-between gap-0.5 wide:justify-center wide:gap-6" role="group" aria-label="Vychytávky na stole">
-      <Loupe peek={peek} caption="lupa" />
-      <Gadget caption="zvuk" peek={`Rádio|Zvuk je ${s.sound ? 'zapnutý' : 'vypnutý'}. Pusť a přepneš ho.`} label={s.sound ? 'Rádio: zvuk zapnutý, klepnutím vypneš' : 'Rádio: zvuk vypnutý, klepnutím zapneš'} pressed={s.sound} onClick={radio} anim={anim.radio} cls="g-wobble">
+  return {
+    sheets: <GoalSheet open={goalOpen} onClose={() => setGoalOpen(false)} />,
+    loupe: <Loupe peek={peek} />,
+    radio: (
+      <Gadget peek={`Rádio|Zvuk je ${s.sound ? 'zapnutý' : 'vypnutý'}. Pusť a přepneš ho.`} label={s.sound ? 'Rádio: zvuk zapnutý, klepnutím vypneš' : 'Rádio: zvuk vypnutý, klepnutím zapneš'} pressed={s.sound} onClick={radio} anim={anim.radio} cls="g-wobble">
         <Radio on={s.sound} />
       </Gadget>
-      <Gadget caption="vibrace" peek={`Mobil|Vibrace jsou ${s.haptics ? 'zapnuté' : 'vypnuté'}. Pusť a přepneš je.`} label={s.haptics ? 'Mobil: vibrace zapnuté, klepnutím vypneš' : 'Mobil: vibrace vypnuté, klepnutím zapneš'} pressed={s.haptics} onClick={phone} anim={anim.phone} cls="g-shake">
+    ),
+    phone: (
+      <Gadget peek={`Mobil|Vibrace jsou ${s.haptics ? 'zapnuté' : 'vypnuté'}. Pusť a přepneš je.`} label={s.haptics ? 'Mobil: vibrace zapnuté, klepnutím vypneš' : 'Mobil: vibrace vypnuté, klepnutím zapneš'} pressed={s.haptics} onClick={phone} anim={anim.phone} cls="g-shake">
         <Phone on={s.haptics} />
       </Gadget>
-      <Gadget caption="tip dne" peek="Kalendář|Tip dne na trénink" label="Kalendář: tip dne" onClick={calendar} anim={anim.cal} cls="g-flip">
+    ),
+    calendar: (
+      <Gadget peek="Kalendář|Tip dne na trénink" label="Kalendář: tip dne" onClick={calendar} anim={anim.cal} cls="g-flip">
         <Calendar day={now.getDate()} month={MONTHS[now.getMonth()]} />
       </Gadget>
-      <Gadget caption="kostka" peek="Kostka|Vybere zámek, na kterém teď trénovat" label="Kostka: vyber náhodný zámek na trénink" onClick={roll} anim={anim.dice} cls="g-roll">
+    ),
+    dice: (
+      <Gadget peek="Kostka|Vybere zámek, na kterém teď trénovat" label="Kostka: vyber náhodný zámek na trénink" onClick={roll} anim={anim.dice} cls="g-roll">
         <Die face={die} />
       </Gadget>
-      <GoalSheet open={goalOpen} onClose={() => setGoalOpen(false)} />
-      <Gadget caption="cíl" peek={`Týdenní cíl|${formatDuration(week.time)} z ${formatDuration(goalMs)}. Pusť a nastavíš ho.`} label={`Přesýpací hodiny: týdenní cíl, splněno ${Math.round(pTime * 100)} %. Klepnutím ho nastavíš.`} onClick={hourglass} anim={anim.glass} cls="g-wobble">
+    ),
+    hourglass: (
+      <Gadget peek={`Týdenní cíl|${formatDuration(week.time)} z ${formatDuration(goalMs)}. Pusť a nastavíš ho.`} label={`Přesýpací hodiny: týdenní cíl, splněno ${Math.round(pTime * 100)} %. Klepnutím ho nastavíš.`} onClick={hourglass} anim={anim.glass} cls="g-wobble">
         <Hourglass p={pTime} />
       </Gadget>
-      <Gadget caption="série" peek={`Hrnek|Série ${streak.n} ${plural(streak.n, 'den', 'dny', 'dní')}`} label={`Hrnek: série ${streak.n} ${plural(streak.n, 'den', 'dny', 'dní')}`} onClick={mug} anim={anim.mug} cls="g-wobble">
+    ),
+    mug: (
+      <Gadget peek={`Hrnek|Série ${streak.n} ${plural(streak.n, 'den', 'dny', 'dní')}`} label={`Hrnek: série ${streak.n} ${plural(streak.n, 'den', 'dny', 'dní')}`} onClick={mug} anim={anim.mug} cls="g-wobble">
         <Mug streak={streak.n} full={streak.today} />
       </Gadget>
-    </div>
-  );
+    ),
+  };
 }
 
-function Gadget({ caption, label, peek, pressed, onClick, anim, cls, children }: { caption: string; label: string; peek: string; pressed?: boolean; onClick: () => void; anim?: number; cls: string; children: ReactNode }) {
+function Gadget({ label, peek, pressed, onClick, anim, cls, children }: { label: string; peek: string; pressed?: boolean; onClick: () => void; anim?: number; cls: string; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -166,13 +176,12 @@ function Gadget({ caption, label, peek, pressed, onClick, anim, cls, children }:
       aria-pressed={pressed}
       title={label}
       data-peek={peek}
-      className="desk-item flex min-w-0 max-w-[56px] flex-1 flex-col items-center gap-0.5 rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)] wide:max-w-[64px]"
+      className="desk-item flex min-h-0 w-full flex-1 items-center justify-center rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)]"
     >
       {/* remounting on every tap replays the little animation */}
-      <span key={anim ?? 0} className={`relative block aspect-[48/46] w-full max-w-[48px] ${anim ? cls : ''}`}>
+      <span key={anim ?? 0} className={`relative block aspect-[48/46] h-full max-h-[48px] max-w-full ${anim ? cls : ''}`}>
         {children}
       </span>
-      <span className="font-hand text-[15px] leading-none text-[var(--wood-ink)]">{caption}</span>
     </button>
   );
 }

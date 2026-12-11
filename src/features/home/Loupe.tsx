@@ -30,7 +30,7 @@ type PeekWin = Window & { __peek?: (t: TabId, extra?: Omit<NavIntent, 'tab' | 's
  * A magnifying glass resting on the desk. Drag it over anything: the lens shows the page
  * that object opens (a live, scaled copy of the app), and letting go over it opens it.
  */
-export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: string }) {
+export function Loupe({ peek }: { peek: Record<string, Peek> }) {
   const { toast } = useStore();
   const [drag, setDrag] = useState(false);
   const [target, setTarget] = useState<{ key: string; el: HTMLElement } | null>(null);
@@ -207,7 +207,7 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
         type="button"
         aria-label="Lupa: táhni ji po stole a uvidíš stránku, která se pod věcí skrývá. Puštěním ji otevřeš."
         title="Lupa – táhni po stole"
-        className={`desk-item loupe-grip flex min-w-0 max-w-[56px] flex-1 select-none flex-col items-center gap-0.5 rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)] ${drag ? 'opacity-30' : ''}`}
+        className={`desk-item loupe-grip flex min-h-0 w-full flex-1 select-none items-center justify-center rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)] ${drag ? 'opacity-30' : ''}`}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.preventDefault();
@@ -229,7 +229,7 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
           }
         }}
       >
-        <span className="relative block aspect-[48/46] w-full max-w-[48px]">
+        <span className="relative block aspect-[48/46] h-full max-h-[48px] max-w-full">
           <svg viewBox="0 0 48 46" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
             <ellipse cx="24" cy="42.5" rx="17" ry="2.2" fill="rgba(0,0,0,0.2)" />
             <path d="M30 30L42 41" stroke="#3a2a1c" strokeWidth="6" strokeLinecap="round" />
@@ -239,7 +239,6 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
             <path d="M12 15a9 9 0 0 1 7-6" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.8" fill="none" />
           </svg>
         </span>
-        <span className="font-hand text-[15px] leading-none text-[var(--wood-ink)]">{caption}</span>
       </button>
 
       {/* the lens stays mounted once armed, so the preview app inside it is loaded only once */}

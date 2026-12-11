@@ -1,6 +1,6 @@
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useStore, type NavIntent } from '../../store/AppStore';
-import { Icon, type IconName } from '../../components/Icon';
+import { Icon } from '../../components/Icon';
 import { WIDTH } from '../../components/Shell';
 import { LockArt } from '../../components/svg/LockArt';
 import { KitFan } from '../../components/svg/ToolArt';
@@ -13,7 +13,7 @@ import type { Belt, TabId, ToolProfile } from '../../types';
 import { BeltKnot } from '../../components/BeltCard';
 import { beltProgress } from '../../lib/belts';
 import { beltOf } from '../../data/labels';
-import { DeskGadgets } from './Gadgets';
+import { useDeskGadgets } from './Gadgets';
 import type { Peek } from './Loupe';
 
 /**
@@ -197,6 +197,8 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
     };
   }, [data.solves, data.locks.length, data.tools.length, lock, best, guidesRead, badges, belt, opened, next.text, next.tab]);
 
+  const g = useDeskGadgets(peek);
+
   return (
     <CameraCtx.Provider value={fly}>
     <main ref={wrapRef} hidden={startHidden} className={`relative mx-auto px-4 pb-[calc(1rem+var(--safe-bottom))] ${WIDTH.home}`}>
@@ -213,10 +215,10 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
 
       {/* the wall: pegboard with your locks + trophy shelf */}
       <div className="grid grid-cols-[1.55fr_1fr] gap-3 wide:grid-cols-[2fr_1fr] short:grid-cols-1">
-        <DeskItem desk="gear-locks" tab="gear" extra={{ gear: 'locks' }} label="Zámky" icon="lock" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Moje zámky, ${data.locks.length}`}>
+        <DeskItem desk="gear-locks" tab="gear" extra={{ gear: 'locks' }} label="Zámky" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Moje zámky, ${data.locks.length}`}>
           <WallBoard locks={data.locks.map((l) => ({ id: l.id, formFactor: l.formFactor, mechanism: l.mechanism, belt: l.belt, open: opened.has(l.id) }))} />
         </DeskItem>
-        <DeskItem desk="stats" tab="stats" label="Statistiky" icon="chart" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Statistiky, ${belt ? `${beltOf(belt).label.toLowerCase()} pás, ` : ''}${badges} odznaků`}>
+        <DeskItem desk="stats" tab="stats" label="Statistiky" className="h-[124px] short:h-[104px] roomy:h-[180px]" aria-label={`Statistiky, ${belt ? `${beltOf(belt).label.toLowerCase()} pás, ` : ''}${badges} odznaků`}>
           <TrophyShelf count={badges} belt={belt} />
         </DeskItem>
       </div>
@@ -231,30 +233,45 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
               desk="timer"
               tab="timer"
               label="Stopky"
-              icon="timer"
-              className="absolute! inset-y-0 left-[58px] right-0 w-auto!"
+              className="absolute! inset-y-0 left-[58px] right-[50px] w-auto!"
               aria-label={`Stopky, ${lock ? `${lock.brand} ${lock.name}` : 'bez zámku'}`}
             >
               <Vise lock={lock ? { formFactor: lock.formFactor, mechanism: lock.mechanism, belt: lock.belt } : null} name={lock ? `${lock.brand} ${lock.name}` : null} best={best} />
             </DeskItem>
+            {/* radio, phone and a mug stand on the right of the vise */}
+            <Side className="right-0">
+              {g.radio}
+              {g.phone}
+              {g.mug}
+            </Side>
           </div>
-          <DeskItem fit desk="library" tab="library" label="Návody" icon="book" className="[grid-area:book] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Návody">
+          <DeskItem fit desk="library" tab="library" label="Návody" className="[grid-area:book] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Návody">
             <Notebook read={guidesRead} total={GUIDES.length} />
           </DeskItem>
-          <DeskItem fit desk="arcade" tab="arcade" label="Trénink" icon="gamepad" className="[grid-area:acryl] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Trénink">
-            <AcrylicLock />
-          </DeskItem>
-          <DeskItem fit desk="gear-tools" tab="gear" extra={{ gear: 'tools' }} label="Nástroje" icon="pick" className="[grid-area:mat] h-[104px] wide:h-[112px] short:h-[92px] roomy:h-[180px]" aria-label={`Nástroje, ${data.tools.length}`}>
-            <div className="mat absolute inset-0 overflow-hidden rounded-[12px]">
-              <span className="absolute inset-x-0 top-0 flex h-2.5 justify-between px-3 opacity-60" aria-hidden="true">
-                {Array.from({ length: 24 }, (_, i) => (
-                  <span key={i} className="w-px bg-white" style={{ height: i % 4 === 0 ? 10 : 5 }} />
-                ))}
-              </span>
-              <KitFan profiles={toolProfiles} className="absolute inset-x-0 bottom-0 top-2 mx-auto h-[calc(100%-8px)] w-full max-w-[360px]" />
-            </div>
-          </DeskItem>
-          <DeskGadgets peek={peek} />
+          <div data-fit className="relative [grid-area:acryl] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]">
+            <DeskItem desk="arcade" tab="arcade" label="Trénink" className="absolute! inset-y-0 left-0 right-[46px] h-auto! w-auto!" aria-label="Trénink">
+              <AcrylicLock />
+            </DeskItem>
+            <Side className="right-0 w-[44px]! justify-around!">
+              {g.calendar}
+              {g.dice}
+            </Side>
+          </div>
+          <div data-fit className="relative [grid-area:mat] h-[104px] wide:h-[112px] short:h-[92px] roomy:h-[180px]">
+            <Side className="left-0 justify-center!">{g.hourglass}</Side>
+            <DeskItem desk="gear-tools" tab="gear" extra={{ gear: 'tools' }} label="Nástroje" className="absolute! inset-y-0 left-[52px] right-[52px] h-auto! w-auto!" aria-label={`Nástroje, ${data.tools.length}`}>
+              <div className="mat absolute inset-0 overflow-hidden rounded-[12px]">
+                <span className="absolute inset-x-0 top-0 flex h-2.5 justify-between px-3 opacity-60" aria-hidden="true">
+                  {Array.from({ length: 24 }, (_, i) => (
+                    <span key={i} className="w-px bg-white" style={{ height: i % 4 === 0 ? 10 : 5 }} />
+                  ))}
+                </span>
+                <KitFan profiles={toolProfiles} className="absolute inset-x-0 bottom-0 top-2 mx-auto h-[calc(100%-8px)] w-full max-w-[360px]" />
+              </div>
+            </DeskItem>
+            <Side className="right-0 justify-center!">{g.loupe}</Side>
+          </div>
+          {g.sheets}
         </div>
       </div>
       <p className="mt-3 text-center font-hand text-[19px] text-slate-400 short:hidden">
@@ -293,7 +310,6 @@ function DeskItem({
   tab,
   extra,
   label,
-  icon,
   className = '',
   children,
   'aria-label': ariaLabel,
@@ -303,14 +319,12 @@ function DeskItem({
   tab: TabId;
   extra?: Omit<NavIntent, 'tab' | 'stamp'>;
   label: string;
-  icon: IconName;
   className?: string;
   children: ReactNode;
   'aria-label'?: string;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   const fly = useContext(CameraCtx);
-  const color = SECTION[tab as keyof typeof SECTION] ?? SECTION.timer;
   return (
     <button
       ref={ref}
@@ -322,14 +336,6 @@ function DeskItem({
       onClick={() => fly(ref.current!, desk, { tab, extra })}
     >
       {children}
-      <span
-        className="absolute bottom-1.5 left-1.5 z-20 inline-flex items-center gap-1.5 rounded-md bg-[#17181c]/80 py-1 pl-1.5 pr-2 font-display text-[13px] font-medium leading-none text-white"
-      >
-        <span className="flex h-[18px] w-[18px] items-center justify-center rounded-[5px]" style={{ background: color }}>
-          <Icon name={icon} size={12} strokeWidth={2.6} />
-        </span>
-        {label}
-      </span>
     </button>
   );
 }
@@ -549,4 +555,9 @@ function AcrylicLock() {
       </svg>
     </div>
   );
+}
+
+/* a narrow column of small things standing beside a desk object */
+function Side({ className = '', children }: { className?: string; children: ReactNode }) {
+  return <div className={`absolute inset-y-0 z-10 flex w-[48px] flex-col justify-between gap-1 py-1 ${className}`}>{children}</div>;
 }

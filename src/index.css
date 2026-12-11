@@ -596,10 +596,10 @@ select.field {
 }
 .desk-grid {
   grid-template-columns: 1fr 1fr;
-  grid-template-areas: 'vise vise' 'book acryl' 'mat mat' 'tray tray';
+  grid-template-areas: 'vise vise' 'book acryl' 'mat mat';
   @variant wide {
-    grid-template-columns: 1fr 1.5fr 1fr;
-    grid-template-areas: 'book vise acryl' 'mat mat mat' 'tray tray tray';
+    grid-template-columns: 0.9fr 2fr 0.9fr;
+    grid-template-areas: 'book vise acryl' 'mat mat mat';
   }
 }
 
