@@ -6,13 +6,15 @@ import { LockArt } from '../../components/svg/LockArt';
 import { KitFan } from '../../components/svg/ToolArt';
 import { SECTION } from '../../lib/colors';
 import { summarize } from '../../lib/stats';
-import { formatTime } from '../../lib/format';
+import { formatTime, plural } from '../../lib/format';
 import { GUIDES } from '../../data/guides';
 import { camera, flyIn, flyOut, reducedMotion } from '../../lib/camera';
 import type { Belt, TabId, ToolProfile } from '../../types';
 import { BeltKnot } from '../../components/BeltCard';
 import { beltProgress } from '../../lib/belts';
 import { beltOf } from '../../data/labels';
+import { DeskGadgets } from './Gadgets';
+import type { Peek } from './Loupe';
 
 /**
  * Dílna – the home screen is a workbench seen from above. Every object on it is a
@@ -129,6 +131,22 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
     return { text: 'Změř si čas na zámku ve svěráku', tab: 'timer' as TabId };
   })();
 
+  // what the magnifying glass shows over each object: a glimpse of the page behind it
+  const peek = useMemo<Record<string, Peek>>(() => {
+    const today = new Date().setHours(0, 0, 0, 0);
+    const todayCount = data.solves.filter((x) => x.date >= today).length;
+    const nextPeek: Peek = { title: 'Kam dál', surface: 'home', color: '#e2a92a', icon: 'flag', lines: [['', next.text]] };
+    return {
+      timer: { title: 'Stopky', surface: 'timer', color: SECTION.timer, icon: 'timer', lines: [['Zámek', lock ? `${lock.brand} ${lock.name}` : 'bez zámku'], ['Rekord', best != null && Number.isFinite(best) ? formatTime(best) : '—'], ['Dnes', `${todayCount} ${plural(todayCount, 'pokus', 'pokusy', 'pokusů')}`]] },
+      library: { title: 'Návody', surface: 'library', color: SECTION.library, icon: 'book', lines: [['Přečteno', `${guidesRead} z ${GUIDES.length} návodů`], ['', 'Příručka, slovník, rady když něco nejde']] },
+      arcade: { title: 'Trénink', surface: 'arcade', color: SECTION.arcade, icon: 'gamepad', lines: [['', 'Simulátor, kvíz, výzva na čas'], ['Odznaky', String(badges)]] },
+      stats: { title: 'Statistiky', surface: 'stats', color: SECTION.stats, icon: 'chart', lines: [['Pás', belt ? beltOf(belt).label.toLowerCase() : 'zatím žádný'], ['Pokusů', String(data.solves.length)], ['Odznaky', String(badges)]] },
+      'gear-locks': { title: 'Moje zámky', surface: 'gear-locks', color: SECTION.gear, icon: 'lock', lines: [['Zámků', String(data.locks.length)], ['Otevřeno', `${opened.size} z ${data.locks.length}`]] },
+      'gear-tools': { title: 'Moje nástroje', surface: 'gear-tools', color: SECTION.gear, icon: 'pick', lines: [['Nástrojů', String(data.tools.length)], ['', 'Planžety, hrábě a napínáky']] },
+      [`${next.tab}-postit`]: nextPeek,
+    };
+  }, [data.solves, data.locks.length, data.tools.length, lock, best, guidesRead, badges, belt, opened, next.text, next.tab]);
+
   return (
     <CameraCtx.Provider value={fly}>
     <main ref={wrapRef} hidden={startHidden} className={`relative mx-auto px-4 pb-[calc(1rem+var(--safe-bottom))] ${WIDTH.home}`}>
@@ -186,6 +204,7 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
               <KitFan profiles={toolProfiles} className="absolute inset-x-0 bottom-0 top-2 mx-auto h-[calc(100%-8px)] w-full max-w-[360px]" />
             </div>
           </DeskItem>
+          <DeskGadgets peek={peek} />
         </div>
       </div>
       <p className="mt-3 text-center font-hand text-[19px] text-slate-400 short:hidden">
@@ -407,6 +426,7 @@ function Lamp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
     <button
       type="button"
       onClick={onToggle}
+      data-peek={`Lampa|${on ? 'Svítí: tmavý vzhled. Pusť a zhasneš.' : 'Zhasnutá: světlý vzhled. Pusť a rozsvítíš.'}`}
       className="desk-item absolute bottom-0 left-0 top-0 z-10 w-[56px] outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)]"
       aria-label={on ? 'Zhasnout lampu (světlý režim)' : 'Rozsvítit lampu (tmavý režim)'}
       aria-pressed={on}

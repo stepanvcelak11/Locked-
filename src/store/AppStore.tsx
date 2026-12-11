@@ -18,6 +18,8 @@ export interface Toast {
   title: string;
   body?: string;
   tone?: 'brass' | 'steel' | 'ok' | 'bad';
+  /** how long it stays (default 4.2 s) */
+  ms?: number;
 }
 
 export type ArcadeView = 'simulator' | 'quiz' | 'gauntlet' | 'drills' | 'badges';
@@ -122,7 +124,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     // a success sounds like the shackle snapping open
     if (t.tone === 'ok') sound.open();
     setToasts((ts) => [...ts.slice(-2), { ...t, id }]);
-    window.setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 4200);
+    window.setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), t.ms ?? 4200);
   }, []);
 
   // a new belt is worth a celebration (not on start-up, only when it changes)
