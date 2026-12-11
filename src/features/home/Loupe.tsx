@@ -38,6 +38,11 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
   const [armed, setArmed] = useState(false);
   const [ready, setReady] = useState(false);
   const [shown, setShown] = useState<string | null>(null);
+  // what the glass shows: the last object it was over in this drag (stays while crossing gaps)
+  const [view, setView] = useState<{ key: string; el: HTMLElement } | null>(null);
+  const [switching, setSwitching] = useState(false);
+  const pan = useRef({ want: 0, cur: 0, content: 0 });
+  const pageBox = useRef<HTMLDivElement>(null);
   const lens = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const start = useRef({ x: 0, y: 0, moved: false });
@@ -67,26 +72,53 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
     poll();
   };
 
-  // over an object that opens a page: drive the copy there, show it once it has painted
-  const key = target?.key ?? null;
+  // over an object that opens a page: drive the copy there; the previous page stays (dimmed)
+  // until the new one has painted, so the glass never flashes
+  const key = view?.key ?? null;
   const go = key ? peek[key]?.go : undefined;
   useEffect(() => {
-    setShown(null);
     if (!key || !go || !ready) return;
     const w = frame.current?.contentWindow as PeekWin | null;
     if (!w?.__peek) return;
+    setSwitching(true);
     w.__peek(go.tab, go.extra);
     let raf = 0;
     let n = 0;
     const settle = () => {
-      // three frames: React commits, the copy lays out, the copy paints
-      if (++n < 4) raf = requestAnimationFrame(settle);
-      else setShown(key);
+      // a few frames: React commits, the copy lays out, the copy paints
+      if (++n < 5) raf = requestAnimationFrame(settle);
+      else {
+        pan.current.content = w.document.documentElement.scrollHeight;
+        setShown(key);
+        setSwitching(false);
+      }
     };
     raf = requestAnimationFrame(settle);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, ready]);
+
+  // like a real magnifier: sliding over an object slides through its page, top to bottom
+  useEffect(() => {
+    if (!drag) return;
+    let raf = 0;
+    const tick = () => {
+      const pn = pan.current;
+      pn.cur += (pn.want - pn.cur) * 0.18;
+      const w = frame.current?.contentWindow;
+      const box = pageBox.current;
+      if (w && box && pn.content) {
+        const visible = (D - 24) / scale; // page pixels the glass can show at once
+        const off = pn.cur * Math.max(0, pn.content - visible);
+        const sc = Math.min(off, Math.max(0, pn.content - size.h));
+        if (Math.abs(w.scrollY - sc) > 0.5) w.scrollTo(0, sc);
+        box.style.transform = `translate(-50%, ${14 - (off - sc) * scale}px) scale(${scale})`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [drag, scale, size.h]);
 
   const place = (x: number, y: number) => {
     const vw = window.innerWidth;
@@ -111,6 +143,10 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
   const look = (cx: number, cy: number) => {
     const under = document.elementFromPoint(cx, cy) as HTMLElement | null;
     const el = under?.closest<HTMLElement>('[data-desk], [data-peek]') ?? null;
+    if (el) {
+      const r = el.getBoundingClientRect();
+      pan.current.want = Math.min(1, Math.max(0, (cy - r.top - r.height * 0.15) / (r.height * 0.7)));
+    }
     if (el === hit.current) return;
     hit.current?.classList.remove('loupe-hit');
     hit.current = el;
@@ -118,7 +154,9 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
       el.classList.add('loupe-hit');
       vibrate(6);
       sound.pinSet(0.22);
-      setTarget({ key: el.dataset.desk ?? `peek:${el.dataset.peek}`, el });
+      const t = { key: el.dataset.desk ?? `peek:${el.dataset.peek}`, el };
+      setTarget(t);
+      setView(t);
     } else setTarget(null);
   };
 
@@ -139,6 +177,7 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
     hit.current = null;
     setDrag(false);
     setTarget(null);
+    setView(null);
     if (lens.current) lens.current.style.transform = 'translate(-9999px,-9999px)';
     if (!start.current.moved) {
       toast({ icon: 'search', title: 'Chyť lupu a táhni ji po stole', body: 'V lupě uvidíš stránku, která se pod věcí skrývá. Když ji pustíš, otevře se.', ms: 6000 });
@@ -156,8 +195,10 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drag]);
 
-  const p = target ? (peek[target.key] ?? fromLabel(target.el)) : null;
-  const page = !!target && shown === target.key;
+  const p = view ? (peek[view.key] ?? fromLabel(view.el)) : null;
+  // a page object shows the live page (the old one, dimmed, while the new one loads)
+  const page = !!p?.go && shown != null;
+  const pageOpacity = !page ? 0 : switching || shown !== view?.key ? 0.35 : target ? 1 : 0.6;
   const base = `${location.pathname}?peek=1#home`;
 
   return (
@@ -216,9 +257,10 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
             <div className={`absolute inset-0 overflow-hidden rounded-full border-[7px] border-[#2a2d33] bg-ink-950 shadow-[0_0_0_1.5px_#e2a92a_inset,0_16px_34px_-10px_rgba(0,0,0,0.55)] ${drag ? 'loupe-in' : ''}`}>
               {/* the real page, scaled down: top of the page at the top of the glass */}
               <div
-                className="absolute left-1/2 top-0 origin-top"
+                ref={pageBox}
+                className="absolute left-1/2 top-0 origin-top transition-opacity duration-150"
                 // nudged down so the page title sits where the glass is wide, not in the narrow top
-                style={{ width: size.w, height: size.h, transform: `translate(-50%, 14px) scale(${scale})`, opacity: page ? 1 : 0 }}
+                style={{ width: size.w, height: size.h, transform: `translate(-50%, 14px) scale(${scale})`, opacity: pageOpacity }}
               >
                 {armed && (
                   <iframe
@@ -234,7 +276,7 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
               </div>
               {!page &&
                 (p ? (
-                  <div key={target!.key} className="surface loupe-page absolute inset-0 flex flex-col items-center justify-center px-7 text-center" data-surface={p.surface}>
+                  <div key={view!.key} className="surface loupe-page absolute inset-0 flex flex-col items-center justify-center px-7 text-center" data-surface={p.surface}>
                     <span className="flex items-center gap-1.5">
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white" style={{ background: p.color }}>
                         <Icon name={p.icon} size={14} strokeWidth={2.6} />
@@ -255,7 +297,7 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
                     najeď na věc na stole
                   </div>
                 ))}
-              {p && (
+              {p && target && (
                 <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#17181c]/85 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-white">
                   pusť = {p.go ? 'otevřít' : 'použít'}
                 </span>
