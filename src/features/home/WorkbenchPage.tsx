@@ -135,14 +135,14 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
   const peek = useMemo<Record<string, Peek>>(() => {
     const today = new Date().setHours(0, 0, 0, 0);
     const todayCount = data.solves.filter((x) => x.date >= today).length;
-    const nextPeek: Peek = { title: 'Kam dál', surface: 'home', color: '#e2a92a', icon: 'flag', lines: [['', next.text]] };
+    const nextPeek: Peek = { go: { tab: next.tab, extra: next.extra }, title: 'Kam dál', surface: 'home', color: '#e2a92a', icon: 'flag', lines: [['', next.text]] };
     return {
-      timer: { title: 'Stopky', surface: 'timer', color: SECTION.timer, icon: 'timer', lines: [['Zámek', lock ? `${lock.brand} ${lock.name}` : 'bez zámku'], ['Rekord', best != null && Number.isFinite(best) ? formatTime(best) : '—'], ['Dnes', `${todayCount} ${plural(todayCount, 'pokus', 'pokusy', 'pokusů')}`]] },
-      library: { title: 'Návody', surface: 'library', color: SECTION.library, icon: 'book', lines: [['Přečteno', `${guidesRead} z ${GUIDES.length} návodů`], ['', 'Příručka, slovník, rady když něco nejde']] },
-      arcade: { title: 'Trénink', surface: 'arcade', color: SECTION.arcade, icon: 'gamepad', lines: [['', 'Simulátor, kvíz, výzva na čas'], ['Odznaky', String(badges)]] },
-      stats: { title: 'Statistiky', surface: 'stats', color: SECTION.stats, icon: 'chart', lines: [['Pás', belt ? beltOf(belt).label.toLowerCase() : 'zatím žádný'], ['Pokusů', String(data.solves.length)], ['Odznaky', String(badges)]] },
-      'gear-locks': { title: 'Moje zámky', surface: 'gear-locks', color: SECTION.gear, icon: 'lock', lines: [['Zámků', String(data.locks.length)], ['Otevřeno', `${opened.size} z ${data.locks.length}`]] },
-      'gear-tools': { title: 'Moje nástroje', surface: 'gear-tools', color: SECTION.gear, icon: 'pick', lines: [['Nástrojů', String(data.tools.length)], ['', 'Planžety, hrábě a napínáky']] },
+      timer: { title: 'Stopky', go: { tab: 'timer' },  surface: 'timer', color: SECTION.timer, icon: 'timer', lines: [['Zámek', lock ? `${lock.brand} ${lock.name}` : 'bez zámku'], ['Rekord', best != null && Number.isFinite(best) ? formatTime(best) : '—'], ['Dnes', `${todayCount} ${plural(todayCount, 'pokus', 'pokusy', 'pokusů')}`]] },
+      library: { title: 'Návody', go: { tab: 'library' },  surface: 'library', color: SECTION.library, icon: 'book', lines: [['Přečteno', `${guidesRead} z ${GUIDES.length} návodů`], ['', 'Příručka, slovník, rady když něco nejde']] },
+      arcade: { title: 'Trénink', go: { tab: 'arcade' },  surface: 'arcade', color: SECTION.arcade, icon: 'gamepad', lines: [['', 'Simulátor, kvíz, výzva na čas'], ['Odznaky', String(badges)]] },
+      stats: { title: 'Statistiky', go: { tab: 'stats' },  surface: 'stats', color: SECTION.stats, icon: 'chart', lines: [['Pás', belt ? beltOf(belt).label.toLowerCase() : 'zatím žádný'], ['Pokusů', String(data.solves.length)], ['Odznaky', String(badges)]] },
+      'gear-locks': { title: 'Moje zámky', go: { tab: 'gear', extra: { gear: 'locks' } },  surface: 'gear-locks', color: SECTION.gear, icon: 'lock', lines: [['Zámků', String(data.locks.length)], ['Otevřeno', `${opened.size} z ${data.locks.length}`]] },
+      'gear-tools': { title: 'Moje nástroje', go: { tab: 'gear', extra: { gear: 'tools' } },  surface: 'gear-tools', color: SECTION.gear, icon: 'pick', lines: [['Nástrojů', String(data.tools.length)], ['', 'Planžety, hrábě a napínáky']] },
       [`${next.tab}-postit`]: nextPeek,
     };
   }, [data.solves, data.locks.length, data.tools.length, lock, best, guidesRead, badges, belt, opened, next.text, next.tab]);

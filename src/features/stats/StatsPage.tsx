@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useStore } from '../../store/AppStore';
-import { Button, Card, GroupLabel, IconTile, ListGroup, ListRow, PageHeader, Rings, SectionTitle, Segmented, Sheet } from '../../components/ui';
+import { Button, Card, IconTile, ListGroup, ListRow, PageHeader, Rings, SectionTitle, Segmented } from '../../components/ui';
 import { SOLVE_TAGS } from '../../data/solveTags';
+import { GoalSheet } from '../../components/GoalSheet';
 import { PROBLEMS } from '../../data/troubleshoot';
 import { IOS } from '../../lib/colors';
 import { Icon, type IconName } from '../../components/Icon';
@@ -874,31 +875,6 @@ function LockGroup<T extends Ranked>({
         <p className="px-4 pb-3 pl-[58px] text-[15px] font-medium text-slate-400">Zatím bez dat.</p>
       )}
     </ListGroup>
-  );
-}
-
-/** Weekly goal: minutes of practice and days with practice. */
-function GoalSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { data, updateSettings } = useStore();
-  const min = data.settings.weekGoalMin ?? 30;
-  const days = data.settings.weekGoalDays ?? 3;
-  return (
-    <Sheet open={open} onClose={onClose} title="Týdenní cíl">
-      <p className="px-1 text-[15px] text-slate-400">Krátce a často je lepší než jednou dlouho. Prsty si pamatují pocit z napínáku jen pár dní.</p>
-      <GroupLabel>Čas s otevíráním za týden</GroupLabel>
-      <Segmented
-        value={String(min)}
-        onChange={(v) => updateSettings({ weekGoalMin: +v })}
-        options={[15, 30, 60, 120].map((m) => ({ id: String(m), label: m < 60 ? `${m} min` : `${m / 60} h` }))}
-      />
-      <GroupLabel>Dny s tréninkem</GroupLabel>
-      <Segmented
-        value={String(days)}
-        onChange={(v) => updateSettings({ weekGoalDays: +v })}
-        options={[2, 3, 5, 7].map((d) => ({ id: String(d), label: `${d} ${plural(d, 'den', 'dny', 'dní')}` }))}
-      />
-      <p className="mt-3 px-1 text-[13px] text-slate-500">Počítá se čas změřený stopkami za posledních 7 dní.</p>
-    </Sheet>
   );
 }
 

@@ -2,6 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { PEEK } from './lib/peek';
+
+if (PEEK) {
+  document.documentElement.classList.add('peek');
+  document.getElementById('splash')?.remove();
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -24,12 +30,12 @@ createRoot(document.getElementById('root')!).render(
 
 // Installed app: an older install may still carry the old "portrait only" setting.
 // Release it at runtime so the app turns with the device (ignored where not allowed).
-if (window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) {
+if (!PEEK && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) {
   const so = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
   so?.lock?.('any').catch(() => {});
 }
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+if (!PEEK && 'serviceWorker' in navigator && import.meta.env.PROD) {
   // A new deploy installs a new service worker, which takes over straight away
   // (skipWaiting + clients.claim). The open page still runs the old bundle, so
   // tell it a fresh version is ready.

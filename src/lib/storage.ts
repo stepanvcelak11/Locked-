@@ -1,7 +1,8 @@
 import type { AppData } from '../types';
 import { createDefaultData, DATA_VERSION, defaultSettings } from '../data/defaults';
+import { PEEK } from './peek';
 
-const KEY = 'locked.data.v1';
+export const KEY = 'locked.data.v1';
 
 export function loadData(): AppData {
   try {
@@ -14,6 +15,7 @@ export function loadData(): AppData {
 }
 
 export function saveData(d: AppData) {
+  if (PEEK) return; // the preview copy in the magnifying glass only reads
   try {
     localStorage.setItem(KEY, JSON.stringify(d));
   } catch (e) {

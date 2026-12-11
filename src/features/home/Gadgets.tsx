@@ -6,6 +6,7 @@ import { effectiveTime } from '../../lib/stats';
 import { formatDuration, plural } from '../../lib/format';
 import { TIPS, tipIndexForToday } from '../../data/tips';
 import { Loupe, type Peek } from './Loupe';
+import { GoalSheet } from '../../components/GoalSheet';
 
 const DAY = 86_400_000;
 const dayKey = (t: number) => {
@@ -37,7 +38,6 @@ export function DeskGadgets({ peek }: { peek: Record<string, Peek> }) {
     };
   }, [data.solves]);
   const goalMs = (s.weekGoalMin ?? 30) * 60_000;
-  const goalDays = s.weekGoalDays ?? 3;
 
   const streak = useMemo(() => {
     const days = new Set(data.solves.map((x) => dayKey(x.date)));
@@ -110,17 +110,10 @@ export function DeskGadgets({ peek }: { peek: Record<string, Peek> }) {
     }, 650);
   };
 
+  const [goalOpen, setGoalOpen] = useState(false);
   const hourglass = () => {
     bump('glass');
-    const left = goalMs - week.time;
-    toast({
-      icon: 'timer',
-      title: `Tento týden ${formatDuration(week.time)} z ${formatDuration(goalMs)}`,
-      body:
-        left <= 0
-          ? `Cíl splněn. Trénoval jsi ${week.days} ${plural(week.days, 'den', 'dny', 'dní')} z ${goalDays}.`
-          : `Chybí ${formatDuration(left)} · ${week.days} z ${goalDays} ${plural(goalDays, 'dne', 'dnů', 'dnů')} s tréninkem. Cíl změníš ve Statistikách.`,
-    });
+    setGoalOpen(true);
   };
 
   const mug = () => {
@@ -153,7 +146,8 @@ export function DeskGadgets({ peek }: { peek: Record<string, Peek> }) {
       <Gadget caption="kostka" peek="Kostka|Vybere zámek, na kterém teď trénovat" label="Kostka: vyber náhodný zámek na trénink" onClick={roll} anim={anim.dice} cls="g-roll">
         <Die face={die} />
       </Gadget>
-      <Gadget caption="cíl" peek={`Týdenní cíl|${formatDuration(week.time)} z ${formatDuration(goalMs)}`} label={`Přesýpací hodiny: týdenní cíl, splněno ${Math.round(pTime * 100)} %`} onClick={hourglass} anim={anim.glass} cls="g-wobble">
+      <GoalSheet open={goalOpen} onClose={() => setGoalOpen(false)} />
+      <Gadget caption="cíl" peek={`Týdenní cíl|${formatDuration(week.time)} z ${formatDuration(goalMs)}. Pusť a nastavíš ho.`} label={`Přesýpací hodiny: týdenní cíl, splněno ${Math.round(pTime * 100)} %. Klepnutím ho nastavíš.`} onClick={hourglass} anim={anim.glass} cls="g-wobble">
         <Hourglass p={pTime} />
       </Gadget>
       <Gadget caption="série" peek={`Hrnek|Série ${streak.n} ${plural(streak.n, 'den', 'dny', 'dní')}`} label={`Hrnek: série ${streak.n} ${plural(streak.n, 'den', 'dny', 'dní')}`} onClick={mug} anim={anim.mug} cls="g-wobble">

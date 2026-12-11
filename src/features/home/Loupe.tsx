@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, type IconName } from '../../components/Icon';
-import { useStore } from '../../store/AppStore';
+import { useStore, type NavIntent } from '../../store/AppStore';
 import { sound } from '../../lib/audio';
 import { vibrate } from '../../lib/haptics';
+import { PEEK } from '../../lib/peek';
+import type { TabId } from '../../types';
 
 export interface Peek {
   title: string;
@@ -12,24 +14,79 @@ export interface Peek {
   color: string;
   icon: IconName;
   lines: [string, string][];
+  /** the page this object opens: the lens shows it for real */
+  go?: { tab: TabId; extra?: Omit<NavIntent, 'tab' | 'stamp'> };
 }
 
-const R = 96; // lens radius (px)
+const R = 112; // lens radius (px)
+const D = R * 2;
 // the lens floats up-left of the finger, the finger holds the handle
-const OFF_X = -62;
-const OFF_Y = -116;
+const OFF_X = -70;
+const OFF_Y = -136;
+
+type PeekWin = Window & { __peek?: (t: TabId, extra?: Omit<NavIntent, 'tab' | 'stamp'>) => void };
 
 /**
- * A magnifying glass resting on the desk. Drag it over anything: the lens shows what is
- * inside (a little preview of the page), and letting go over an object opens it.
+ * A magnifying glass resting on the desk. Drag it over anything: the lens shows the page
+ * that object opens (a live, scaled copy of the app), and letting go over it opens it.
  */
 export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: string }) {
   const { toast } = useStore();
   const [drag, setDrag] = useState(false);
   const [target, setTarget] = useState<{ key: string; el: HTMLElement } | null>(null);
+  // the preview app is loaded once (on first touch, or quietly when the desk is idle) and kept
+  const [armed, setArmed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [shown, setShown] = useState<string | null>(null);
   const lens = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
   const start = useRef({ x: 0, y: 0, moved: false });
   const hit = useRef<HTMLElement | null>(null);
+  const [size] = useState(() => ({ w: Math.min(window.innerWidth, 430), h: Math.min(window.innerHeight, 900) }));
+  const scale = (D * 0.98) / size.w;
+
+  // warm up when the desk has been idle for a moment (never inside the preview itself)
+  useEffect(() => {
+    if (PEEK || armed) return;
+    const t = window.setTimeout(() => {
+      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (ric) ric(() => setArmed(true), { timeout: 3000 });
+      else setArmed(true);
+    }, 2500);
+    return () => window.clearTimeout(t);
+  }, [armed]);
+
+  const onFrameLoad = () => {
+    // wait for the copy's store to come up
+    let n = 0;
+    const poll = () => {
+      const w = frame.current?.contentWindow as PeekWin | null;
+      if (w?.__peek) setReady(true);
+      else if (n++ < 60) window.setTimeout(poll, 100);
+    };
+    poll();
+  };
+
+  // over an object that opens a page: drive the copy there, show it once it has painted
+  const key = target?.key ?? null;
+  const go = key ? peek[key]?.go : undefined;
+  useEffect(() => {
+    setShown(null);
+    if (!key || !go || !ready) return;
+    const w = frame.current?.contentWindow as PeekWin | null;
+    if (!w?.__peek) return;
+    w.__peek(go.tab, go.extra);
+    let raf = 0;
+    let n = 0;
+    const settle = () => {
+      // three frames: React commits, the copy lays out, the copy paints
+      if (++n < 4) raf = requestAnimationFrame(settle);
+      else setShown(key);
+    };
+    raf = requestAnimationFrame(settle);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, ready]);
 
   const place = (x: number, y: number) => {
     const vw = window.innerWidth;
@@ -65,7 +122,7 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
     } else setTarget(null);
   };
 
-  // keep the lens and the glow in sync with every pointer move without re-rendering
+  // keep the lens in step with every pointer move without re-rendering
   const onMove = (e: React.PointerEvent) => {
     if (!drag) return;
     const dx = e.clientX - start.current.x;
@@ -82,8 +139,9 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
     hit.current = null;
     setDrag(false);
     setTarget(null);
+    if (lens.current) lens.current.style.transform = 'translate(-9999px,-9999px)';
     if (!start.current.moved) {
-      toast({ icon: 'search', title: 'Chyť lupu a táhni ji po stole', body: 'V lupě uvidíš, co je uvnitř. Když ji pustíš nad věcí, otevře se.', ms: 6000 });
+      toast({ icon: 'search', title: 'Chyť lupu a táhni ji po stole', body: 'V lupě uvidíš stránku, která se pod věcí skrývá. Když ji pustíš, otevře se.', ms: 6000 });
       return;
     }
     // let the lens disappear first, then the camera flies into the object
@@ -99,12 +157,14 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
   }, [drag]);
 
   const p = target ? (peek[target.key] ?? fromLabel(target.el)) : null;
+  const page = !!target && shown === target.key;
+  const base = `${location.pathname}?peek=1#home`;
 
   return (
     <>
       <button
         type="button"
-        aria-label="Lupa: táhni ji po stole a uvidíš, co je uvnitř. Puštěním nad věcí ji otevřeš."
+        aria-label="Lupa: táhni ji po stole a uvidíš stránku, která se pod věcí skrývá. Puštěním ji otevřeš."
         title="Lupa – táhni po stole"
         className={`desk-item loupe-grip flex min-w-0 max-w-[56px] flex-1 select-none flex-col items-center gap-0.5 rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)] ${drag ? 'opacity-30' : ''}`}
         onPointerDown={(e) => {
@@ -112,9 +172,10 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
           e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
           start.current = { x: e.clientX, y: e.clientY, moved: false };
+          setArmed(true);
           setDrag(true);
-          // first placement once the lens exists
-          requestAnimationFrame(() => place(e.clientX, e.clientY));
+          place(e.clientX, e.clientY);
+          if (lens.current) lens.current.style.transform = 'translate(-9999px,-9999px)';
         }}
         onPointerMove={onMove}
         onPointerUp={() => drag && end(true)}
@@ -140,39 +201,67 @@ export function Loupe({ peek, caption }: { peek: Record<string, Peek>; caption: 
         <span className="font-hand text-[15px] leading-none text-[var(--wood-ink)]">{caption}</span>
       </button>
 
-      {drag &&
+      {/* the lens stays mounted once armed, so the preview app inside it is loaded only once */}
+      {(armed || drag) &&
         createPortal(
-          <div ref={lens} className="pointer-events-none fixed left-0 top-0 z-[95]" style={{ width: R * 2, height: R * 2, transform: 'translate(-999px,-999px)' }} aria-hidden="true">
-            {/* handle (behind the lens) */}
+          <div
+            ref={lens}
+            className="pointer-events-none fixed left-0 top-0 z-[95]"
+            style={{ width: D, height: D, transform: 'translate(-9999px,-9999px)', visibility: drag ? 'visible' : 'hidden' }}
+            aria-hidden="true"
+          >
             <div data-handle className="absolute left-1/2 top-1/2 h-[18px] origin-left -translate-y-1/2 rounded-r-full bg-[linear-gradient(180deg,#4a3524,#2c1f14)] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.5)]" style={{ width: 60 }}>
               <span className="absolute left-0 top-0 h-full w-5 bg-[linear-gradient(180deg,#e6c27e,#a8803f)]" />
             </div>
-            <div className="loupe-in absolute inset-0 overflow-hidden rounded-full border-[7px] border-[#2a2d33] shadow-[0_0_0_1.5px_#e2a92a_inset,0_16px_34px_-10px_rgba(0,0,0,0.55)]">
-              {p ? (
-                <div key={target!.key} className="surface loupe-page absolute inset-0 flex flex-col items-center justify-center px-6 text-center" data-surface={p.surface}>
-                  <span className="flex items-center gap-1.5">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white" style={{ background: p.color }}>
-                      <Icon name={p.icon} size={14} strokeWidth={2.6} />
-                    </span>
-                    <span className="font-display text-[18px] font-semibold leading-tight text-slate-50">{p.title}</span>
-                  </span>
-                  <span className="mt-1.5 max-w-[150px] space-y-0.5">
-                    {p.lines.map(([k, v]) => (
-                      <span key={k + v} className="line-clamp-2 block text-[12px] leading-snug text-slate-300">
-                        {k && <span className="text-slate-400">{k} </span>}
-                        <b className="font-semibold text-slate-50">{v}</b>
+            <div className={`absolute inset-0 overflow-hidden rounded-full border-[7px] border-[#2a2d33] bg-ink-950 shadow-[0_0_0_1.5px_#e2a92a_inset,0_16px_34px_-10px_rgba(0,0,0,0.55)] ${drag ? 'loupe-in' : ''}`}>
+              {/* the real page, scaled down: top of the page at the top of the glass */}
+              <div
+                className="absolute left-1/2 top-0 origin-top"
+                // nudged down so the page title sits where the glass is wide, not in the narrow top
+                style={{ width: size.w, height: size.h, transform: `translate(-50%, 14px) scale(${scale})`, opacity: page ? 1 : 0 }}
+              >
+                {armed && (
+                  <iframe
+                    ref={frame}
+                    src={base}
+                    title="Náhled stránky"
+                    tabIndex={-1}
+                    onLoad={onFrameLoad}
+                    className="block border-0"
+                    style={{ width: size.w, height: size.h, pointerEvents: 'none' }}
+                  />
+                )}
+              </div>
+              {!page &&
+                (p ? (
+                  <div key={target!.key} className="surface loupe-page absolute inset-0 flex flex-col items-center justify-center px-7 text-center" data-surface={p.surface}>
+                    <span className="flex items-center gap-1.5">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white" style={{ background: p.color }}>
+                        <Icon name={p.icon} size={14} strokeWidth={2.6} />
                       </span>
-                    ))}
-                  </span>
-                  <span className="mt-2 rounded-full bg-[#17181c]/80 px-2 py-0.5 text-[9.5px] font-medium uppercase tracking-wider text-white">pusť = otevřít</span>
-                </div>
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-[rgba(220,235,245,0.14)] px-6 text-center font-hand text-[18px] leading-tight text-[var(--wood-ink)]">
-                  najeď na věc na stole
-                </div>
+                      <span className="font-display text-[18px] font-semibold leading-tight text-slate-50">{p.title}</span>
+                    </span>
+                    <span className="mt-1.5 max-w-[160px] space-y-0.5">
+                      {p.lines.map(([k, v]) => (
+                        <span key={k + v} className="line-clamp-2 block text-[12px] leading-snug text-slate-300">
+                          {k && <span className="text-slate-400">{k} </span>}
+                          <b className="font-semibold text-slate-50">{v}</b>
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center bg-[rgba(220,235,245,0.14)] px-8 text-center font-hand text-[19px] leading-tight text-slate-400">
+                    najeď na věc na stole
+                  </div>
+                ))}
+              {p && (
+                <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#17181c]/85 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-white">
+                  pusť = {p.go ? 'otevřít' : 'použít'}
+                </span>
               )}
               {/* glass glare */}
-              <span className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.45),transparent_38%)]" />
+              <span className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.35),transparent_36%)]" />
             </div>
           </div>,
           document.body,

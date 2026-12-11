@@ -1,3 +1,4 @@
+import { PEEK } from './peek';
 import type { TabId } from '../types';
 
 /**
@@ -37,7 +38,7 @@ export const camera = {
   onReturnDone: null as null | (() => void),
 };
 
-export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reducedMotion = () => PEEK || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const rectOf = (el: Element): Rect => {
   const r = el.getBoundingClientRect();

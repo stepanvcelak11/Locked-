@@ -11,6 +11,7 @@ import { layerCount } from '../lib/backstack';
 import { exportFile, importFile, solvesToCsv } from '../lib/storage';
 import { backupDue, isPersisted, lastBackup, markBackup } from '../lib/backup';
 import { relativeDay } from '../lib/format';
+import { GoalSheet } from './GoalSheet';
 import { sound } from '../lib/audio';
 import { ETHICS } from '../data/library';
 
@@ -184,6 +185,7 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
   const [confirmReset, setConfirmReset] = useState<null | 'empty' | 'samples'>(null);
   const [showEthics, setShowEthics] = useState(false);
   const [last, setLast] = useState(lastBackup);
+  const [goalOpen, setGoalOpen] = useState(false);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   useEffect(() => {
     if (open) void isPersisted().then(setPersisted);
@@ -239,6 +241,19 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
           <Switch checked={s.haptics} onChange={(v) => updateSettings({ haptics: v })} label="Vibrace" />
         </ListRow>
       </ListGroup>
+
+      <GroupLabel>Cíl</GroupLabel>
+      <ListGroup>
+        <ListRow
+          icon="target"
+          color={IOS.orange}
+          title="Týdenní cíl"
+          sub={`${s.weekGoalMin ?? 30} min a ${s.weekGoalDays ?? 3} ${(s.weekGoalDays ?? 3) < 5 ? 'dny' : 'dní'} tréninku týdně`}
+          onClick={() => setGoalOpen(true)}
+          last
+        />
+      </ListGroup>
+      <GoalSheet open={goalOpen} onClose={() => setGoalOpen(false)} />
 
       <GroupLabel>Stopky</GroupLabel>
       <ListGroup>

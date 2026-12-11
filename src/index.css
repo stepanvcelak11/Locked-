@@ -774,3 +774,14 @@ select.field {
   touch-action: none;
   -webkit-touch-callout: none;
 }
+
+/* the preview copy inside the magnifying glass: still pictures, no scrollbars */
+html.peek *,
+html.peek *::before,
+html.peek *::after {
+  animation: none !important;
+  transition: none !important;
+}
+html.peek {
+  scrollbar-width: none;
+}

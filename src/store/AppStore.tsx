@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppData, Belt, ChallengeResult, LockItem, Settings, SimLockSpec, SolveRecord, TabId, TimerConfig, ToolItem } from '../types';
-import { loadData, saveData } from '../lib/storage';
+import { KEY, loadData, saveData } from '../lib/storage';
 import { uid } from '../lib/id';
 import { BADGES, earnedBadges } from '../lib/badges';
 import { sound } from '../lib/audio';
@@ -9,6 +9,7 @@ import { dropLayers } from '../lib/backstack';
 import { createDefaultData } from '../data/defaults';
 import { todayKey } from '../lib/random';
 import { beltProgress } from '../lib/belts';
+import { PEEK } from '../lib/peek';
 import { requestPersist } from '../lib/backup';
 import { beltOf, beltRank } from '../data/labels';
 
@@ -67,7 +68,7 @@ const TAB_KEY = 'locked.tab';
 const TABS: TabId[] = ['home', 'timer', 'arcade', 'library', 'gear', 'stats'];
 
 export function AppStoreProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<AppData>(() => loadData());
+  const [data, setData] = useState<AppData>(() => peekSafe(loadData()));
   const [tab, setTab] = useState<TabId>(() => {
     const h = location.hash.replace('#', '') as TabId;
     if (TABS.includes(h)) return h;
@@ -106,7 +107,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [data.settings.sound, data.settings.volume, data.settings.haptics]);
 
   useEffect(() => {
-    localStorage.setItem(TAB_KEY, tab);
+    if (!PEEK) localStorage.setItem(TAB_KEY, tab);
     if (location.hash !== `#${tab}`) history.replaceState(history.state, '', `#${tab}`);
   }, [tab]);
 
@@ -159,6 +160,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [data, toast]);
 
   const navigate = useCallback((t: TabId, extra?: Omit<NavIntent, 'tab' | 'stamp'>) => {
+    if (PEEK) {
+      // the preview copy never adds history entries (they would land in the real app's Back)
+      history.replaceState(null, '', `#${t}`);
+      setTab(t);
+      setIntent(extra ? { tab: t, ...extra, stamp: Date.now() } : null);
+      window.scrollTo({ top: 0 });
+      return;
+    }
     // Leaving the desk pushes a history entry, so the phone's back gesture returns to Dílna.
     const cur = location.hash.replace('#', '') || 'home';
     // open sheets and sub-pages of the section we leave hold history entries too
@@ -173,6 +182,17 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     if (extra) setIntent({ tab: t, ...extra, stamp: Date.now() });
     window.scrollTo({ top: 0 });
   }, []);
+
+  // the preview copy: the real app drives it, and it follows the real app's saved data
+  useEffect(() => {
+    if (!PEEK) return;
+    (window as unknown as { __peek?: typeof navigate }).__peek = navigate;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KEY) setData(peekSafe(loadData()));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [navigate]);
 
   const store = useMemo<Store>(
     () => ({
@@ -265,4 +285,9 @@ export function useStore(): Store {
 export function useLock(id: string | null | undefined) {
   const { data } = useStore();
   return id ? (data.locks.find((l) => l.id === id) ?? null) : null;
+}
+
+/** the preview copy must stay silent and never ask for the microphone */
+function peekSafe(d: AppData): AppData {
+  return PEEK ? { ...d, settings: { ...d.settings, sound: false, haptics: false, audioTrigger: false, tapSounds: false } } : d;
 }

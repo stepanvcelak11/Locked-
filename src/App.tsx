@@ -2,6 +2,7 @@ import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffec
 import { attachSection, camera, reducedMotion } from './lib/camera';
 import type { TabId } from './types';
 import { AppStoreProvider, useStore } from './store/AppStore';
+import { PEEK } from './lib/peek';
 import { EthicsGate, SystemBanners, TapSounds, Toasts, TopBar, WIDTH } from './components/Shell';
 import { WorkbenchPage } from './features/home/WorkbenchPage';
 
@@ -121,10 +122,14 @@ export default function App() {
       <ThemeSync />
       <TopBar />
       <Screens />
-      <TapSounds />
-      <Toasts />
-      <SystemBanners />
-      <EthicsGate />
+      {!PEEK && (
+        <>
+          <TapSounds />
+          <Toasts />
+          <SystemBanners />
+          <EthicsGate />
+        </>
+      )}
     </AppStoreProvider>
   );
 }
