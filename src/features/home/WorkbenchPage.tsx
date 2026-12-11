@@ -31,6 +31,7 @@ type Go = { tab: TabId; extra?: Omit<NavIntent, 'tab' | 'stamp'> };
 const CameraCtx = createContext<(el: HTMLElement, key: string, go: Go) => void>(() => {});
 let lastKey: string | null = null;
 const FROM_TAB: Partial<Record<TabId, string>> = { timer: 'timer', library: 'library', arcade: 'arcade', stats: 'stats', gear: 'gear-locks' };
+const KEEP_LAYOUT = typeof CSS !== 'undefined' && CSS.supports('content-visibility', 'hidden');
 const radiusOf = (el: Element) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 12;
 
 export function WorkbenchPage({ tab }: { tab: TabId }) {
@@ -48,7 +49,10 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
     if (!wrap || !scene) return;
     scene.getAnimations().forEach((a) => a.cancel());
     wrap.removeAttribute('style');
-    wrap.hidden = true;
+    if (KEEP_LAYOUT) {
+      // skipped from rendering but its layout is kept, so coming back is a repaint, not a rebuild
+      Object.assign(wrap.style, { contentVisibility: 'hidden', padding: '0', pointerEvents: 'none' });
+    } else wrap.hidden = true;
   }, []);
 
   const fly = useCallback(
@@ -90,6 +94,8 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
     flying.current = false;
     wrap.removeAttribute('style');
     wrap.hidden = false;
+    // the screen changed while away (rotation): refit once the camera has landed
+    if (refit.current) window.setTimeout(() => fit(), 700);
     const key = lastKey && (lastKey.startsWith(prev) || (prev === 'gear' && lastKey.startsWith('gear'))) ? lastKey : FROM_TAB[prev];
     const el = key ? scene.querySelector(`[data-desk="${key}"]`) : null;
     flyOut(scene, el, key ?? prev, el ? radiusOf(el) : 12);
@@ -101,6 +107,50 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
     },
     [],
   );
+
+  const refit = useRef(false);
+  // the desk fits the screen: when it would need scrolling, its big objects get a little shorter
+  const fit = useCallback(() => {
+    const scene = sceneRef.current;
+    const wrap = wrapRef.current;
+    if (!scene || !wrap || wrap.hidden || wrap.style.contentVisibility || flying.current || camera.flight || camera.returning || location.hash.replace('#', '') !== 'home') {
+      refit.current = true;
+      return;
+    }
+    refit.current = false;
+    const items = [...scene.querySelectorAll<HTMLElement>('[data-fit]')];
+    items.forEach((el) => (el.style.height = ''));
+    const over = document.documentElement.scrollHeight - window.innerHeight;
+    if (over <= 2) return;
+    // objects side by side share a row: count each row once
+    const rows = new Map<number, number>();
+    for (const el of items) {
+      const r = el.getBoundingClientRect();
+      const top = Math.round(r.top);
+      rows.set(top, Math.max(rows.get(top) ?? 0, r.height));
+    }
+    const total = [...rows.values()].reduce((a, b) => a + b, 0);
+    if (!total) return;
+    const k = Math.max(0.62, (total - over - 2) / total);
+    for (const el of items) el.style.height = `${Math.floor(el.getBoundingClientRect().height * k)}px`;
+  }, []);
+  useLayoutEffect(() => {
+    if (tab === 'home') fit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    let raf = 0;
+    const on = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(fit);
+    };
+    window.addEventListener('resize', on);
+    document.fonts?.ready.then(on).catch(() => {});
+    return () => {
+      window.removeEventListener('resize', on);
+      cancelAnimationFrame(raf);
+    };
+  }, [fit]);
 
   const cfg = data.timerConfig;
   const lock = data.locks.find((l) => l.id === cfg.lockId) ?? data.locks[0] ?? null;
@@ -175,7 +225,7 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
       {/* the desk */}
       <div className="wood relative mt-3.5 rounded-[18px] p-3 wide:p-4 short:mt-0 short:p-3">
         <div className="desk-grid grid gap-3">
-          <div className="relative [grid-area:vise] h-[178px] wide:h-[210px] short:h-[150px] roomy:h-[360px]">
+          <div data-fit className="relative [grid-area:vise] h-[178px] wide:h-[210px] short:h-[150px] roomy:h-[360px]">
             <Lamp on={dark} onToggle={() => updateSettings({ theme: dark ? 'light' : 'dark' })} />
             <DeskItem
               desk="timer"
@@ -188,13 +238,13 @@ export function WorkbenchPage({ tab }: { tab: TabId }) {
               <Vise lock={lock ? { formFactor: lock.formFactor, mechanism: lock.mechanism, belt: lock.belt } : null} name={lock ? `${lock.brand} ${lock.name}` : null} best={best} />
             </DeskItem>
           </div>
-          <DeskItem desk="library" tab="library" label="Návody" icon="book" className="[grid-area:book] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Návody">
+          <DeskItem fit desk="library" tab="library" label="Návody" icon="book" className="[grid-area:book] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Návody">
             <Notebook read={guidesRead} total={GUIDES.length} />
           </DeskItem>
-          <DeskItem desk="arcade" tab="arcade" label="Trénink" icon="gamepad" className="[grid-area:acryl] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Trénink">
+          <DeskItem fit desk="arcade" tab="arcade" label="Trénink" icon="gamepad" className="[grid-area:acryl] h-[150px] wide:h-[210px] short:h-[150px] roomy:h-[360px]" aria-label="Trénink">
             <AcrylicLock />
           </DeskItem>
-          <DeskItem desk="gear-tools" tab="gear" extra={{ gear: 'tools' }} label="Nástroje" icon="pick" className="[grid-area:mat] h-[104px] wide:h-[112px] short:h-[92px] roomy:h-[180px]" aria-label={`Nástroje, ${data.tools.length}`}>
+          <DeskItem fit desk="gear-tools" tab="gear" extra={{ gear: 'tools' }} label="Nástroje" icon="pick" className="[grid-area:mat] h-[104px] wide:h-[112px] short:h-[92px] roomy:h-[180px]" aria-label={`Nástroje, ${data.tools.length}`}>
             <div className="mat absolute inset-0 overflow-hidden rounded-[12px]">
               <span className="absolute inset-x-0 top-0 flex h-2.5 justify-between px-3 opacity-60" aria-hidden="true">
                 {Array.from({ length: 24 }, (_, i) => (
@@ -238,6 +288,7 @@ function greeting() {
 /* ─────────────── building blocks ─────────────── */
 
 function DeskItem({
+  fit,
   desk,
   tab,
   extra,
@@ -247,6 +298,7 @@ function DeskItem({
   children,
   'aria-label': ariaLabel,
 }: {
+  fit?: boolean;
   desk: string;
   tab: TabId;
   extra?: Omit<NavIntent, 'tab' | 'stamp'>;
@@ -264,6 +316,7 @@ function DeskItem({
       ref={ref}
       type="button"
       data-desk={desk}
+      data-fit={fit ? '' : undefined}
       aria-label={ariaLabel ?? label}
       className={`desk-item group relative block w-full rounded-[14px] text-left outline-none focus-visible:ring-4 focus-visible:ring-[var(--tint-soft)] ${className}`}
       onClick={() => fly(ref.current!, desk, { tab, extra })}
