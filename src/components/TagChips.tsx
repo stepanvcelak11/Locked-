@@ -19,7 +19,9 @@ export function TagChips({ tags, onChange, compact, row }: { tags?: string[]; on
             onClick={() => onChange(toggleTag(on, t.id))}
             className={`press shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1 text-[13px] font-medium transition-colors ${
               active
-                ? t.good
+                ? t.method
+                  ? 'border-transparent bg-brass-500 text-ink-950'
+                  : t.good
                   ? 'border-transparent bg-[#177d6e] text-white'
                   : 'border-transparent bg-slate-50 text-ink-950'
                 : 'border-edge bg-card text-slate-400'

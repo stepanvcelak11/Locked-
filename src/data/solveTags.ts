@@ -5,9 +5,12 @@ export interface SolveTag {
   /** PROBLEMS id with advice, when there is one */
   help?: string;
   good?: boolean;
+  /** how the attempt was done, not how it went – combines with any other tag */
+  method?: boolean;
 }
 
 export const SOLVE_TAGS: SolveTag[] = [
+  { id: 'band', label: 'Gumička', method: true },
   { id: 'clean', label: 'Šlo to hladce', good: true },
   { id: 'false-set', label: 'False set', help: 'false-set' },
   { id: 'looks-set', label: 'Přemačknuté', help: 'looks-set' },
@@ -25,7 +28,9 @@ export const tagById = (id: string) => SOLVE_TAGS.find((t) => t.id === id);
 export function toggleTag(tags: string[] | undefined, id: string): string[] {
   const cur = tags ?? [];
   if (cur.includes(id)) return cur.filter((t) => t !== id);
-  // "hladce" and a problem exclude each other
-  const good = !!tagById(id)?.good;
-  return [...cur.filter((t) => !!tagById(t)?.good === good), id];
+  // "hladce" and a problem exclude each other; a method tag (gumička) goes with anything
+  const tag = tagById(id);
+  if (tag?.method) return [...cur, id];
+  const good = !!tag?.good;
+  return [...cur.filter((t) => tagById(t)?.method || !!tagById(t)?.good === good), id];
 }

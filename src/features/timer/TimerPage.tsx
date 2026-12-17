@@ -53,6 +53,9 @@ export function TimerPage() {
   }, [data.solves, cfg.lockId]);
   const stats = useMemo(() => summarize(scoped), [scoped]);
   const last = lastId ? (data.solves.find((s) => s.id === lastId) ?? null) : null;
+  // a rubber band stays on the wrench between attempts, so the "gumička" tag carries over to the next one
+  const band = useRef(false);
+  band.current = !!last?.tags?.includes('band');
 
   useWakeLock(phase === 'running' || phase === 'inspect' || phase === 'ready');
 
@@ -144,6 +147,7 @@ export function TimerPage() {
         note: '',
         date: Date.now(),
         source,
+        ...(band.current ? { tags: ['band'] } : {}),
       });
       setLastId(rec.id);
     },

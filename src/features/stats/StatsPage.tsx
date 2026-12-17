@@ -366,6 +366,7 @@ export function StatsPage() {
 
       {/* what keeps going wrong, from the tags under attempts */}
       <Struggles solves={solves} />
+      <BandCompare solves={solves} />
 
       {/* belt ladder: where you are and what gets you further */}
       <div className="mt-3">
@@ -901,7 +902,7 @@ function Struggles({ solves }: { solves: SolveRecord[] }) {
       if (ref && Number.isFinite(e)) c.ratios.push(e / (median(ref) ?? e));
       counts.set(t, c);
     }
-  const problems = SOLVE_TAGS.filter((t) => !t.good && counts.has(t.id))
+  const problems = SOLVE_TAGS.filter((t) => !t.good && !t.method && counts.has(t.id))
     .map((t) => ({ tag: t, ...counts.get(t.id)! }))
     .sort((a, b) => b.n - a.n)
     .slice(0, 3);
@@ -951,6 +952,53 @@ function Struggles({ solves }: { solves: SolveRecord[] }) {
           );
         })}
       </div>
+    </Card>
+  );
+}
+
+/** "Gumička, nebo ruka?" – compares attempts tensioned by a rubber band with hand-tensioned ones on the same locks. */
+function BandCompare({ solves }: { solves: SolveRecord[] }) {
+  const ok = solves.filter((s) => Number.isFinite(effectiveTime(s)));
+  const band = ok.filter((s) => s.tags?.includes('band'));
+  if (!band.length) return null;
+  // only locks tried both ways count, so an easy lock does not decide it
+  const byLock = new Map<string, { band: number[]; hand: number[] }>();
+  for (const s of ok) {
+    const k = s.lockId ?? '-';
+    const e = byLock.get(k) ?? { band: [], hand: [] };
+    (s.tags?.includes('band') ? e.band : e.hand).push(effectiveTime(s));
+    byLock.set(k, e);
+  }
+  const ratios: number[] = [];
+  let nBand = 0;
+  let nHand = 0;
+  for (const e of byLock.values())
+    if (e.band.length >= 2 && e.hand.length >= 2) {
+      ratios.push(median(e.band)! / median(e.hand)!);
+      nBand += e.band.length;
+      nHand += e.hand.length;
+    }
+  const r = ratios.length ? median(ratios) : null;
+  const pct = r != null ? Math.round(Math.abs(1 - r) * 100) : 0;
+  const verdict =
+    r == null
+      ? `Zatím ${band.length} ${plural(band.length, 'pokus', 'pokusy', 'pokusů')} s gumičkou. Až budeš mít aspoň dva s gumičkou a dva bez ní na stejném zámku, uvidíš tu, co ti jde rychleji.`
+      : pct < 5
+        ? 'S gumičkou i rukou ti to jde zhruba stejně rychle.'
+        : r < 1
+          ? `S gumičkou otevíráš typicky o ${pct} % rychleji než s napínákem v ruce.`
+          : `S gumičkou ti to trvá typicky o ${pct} % déle než s napínákem v ruce.`;
+  return (
+    <Card className="mt-3 p-4">
+      <div className="flex items-baseline justify-between">
+        <span className="font-display text-[19px] font-medium text-slate-50">Gumička, nebo ruka?</span>
+        {r != null && (
+          <span className="font-mono text-[12px] text-slate-500">
+            {nBand} : {nHand} pokusů
+          </span>
+        )}
+      </div>
+      <p className="mt-1.5 text-[14px] text-slate-400">{verdict}</p>
     </Card>
   );
 }
