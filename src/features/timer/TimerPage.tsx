@@ -53,9 +53,9 @@ export function TimerPage() {
   }, [data.solves, cfg.lockId]);
   const stats = useMemo(() => summarize(scoped), [scoped]);
   const last = lastId ? (data.solves.find((s) => s.id === lastId) ?? null) : null;
-  // a rubber band stays on the wrench between attempts, so the "gumička" tag carries over to the next one
-  const band = useRef(false);
-  band.current = !!last?.tags?.includes('band');
+  // how you pick (rubber band, scrubbing) usually stays the same between attempts, so those tags carry over
+  const carry = useRef<string[]>([]);
+  carry.current = (last?.tags ?? []).filter((t) => tagById(t)?.method);
 
   useWakeLock(phase === 'running' || phase === 'inspect' || phase === 'ready');
 
@@ -147,7 +147,7 @@ export function TimerPage() {
         note: '',
         date: Date.now(),
         source,
-        ...(band.current ? { tags: ['band'] } : {}),
+        ...(carry.current.length ? { tags: carry.current } : {}),
       });
       setLastId(rec.id);
     },

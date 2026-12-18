@@ -366,7 +366,9 @@ export function StatsPage() {
 
       {/* what keeps going wrong, from the tags under attempts */}
       <Struggles solves={solves} />
-      <BandCompare solves={solves} />
+      {SOLVE_TAGS.filter((t) => t.method).map((t) => (
+        <MethodCompare key={t.id} solves={solves} tag={t.id} />
+      ))}
 
       {/* belt ladder: where you are and what gets you further */}
       <div className="mt-3">
@@ -956,45 +958,51 @@ function Struggles({ solves }: { solves: SolveRecord[] }) {
   );
 }
 
-/** "Gumička, nebo ruka?" – compares attempts tensioned by a rubber band with hand-tensioned ones on the same locks. */
-function BandCompare({ solves }: { solves: SolveRecord[] }) {
+const METHOD_TEXT: Record<string, { title: string; with: string; without: string; tried: string }> = {
+  band: { title: 'Gumička, nebo ruka?', with: 'S gumičkou', without: 's napínákem v ruce', tried: 's gumičkou' },
+  scrub: { title: 'Drhnutí, nebo stavítko po stavítku?', with: 'Drhnutím', without: 'bez drhnutí', tried: 's drhnutím' },
+};
+
+/** Compares attempts done one way (rubber band, scrubbing…) with the rest, on the same locks. */
+function MethodCompare({ solves, tag }: { solves: SolveRecord[]; tag: string }) {
+  const txt = METHOD_TEXT[tag];
   const ok = solves.filter((s) => Number.isFinite(effectiveTime(s)));
-  const band = ok.filter((s) => s.tags?.includes('band'));
-  if (!band.length) return null;
+  const marked = ok.filter((s) => s.tags?.includes(tag));
+  if (!txt || !marked.length) return null;
   // only locks tried both ways count, so an easy lock does not decide it
-  const byLock = new Map<string, { band: number[]; hand: number[] }>();
+  const byLock = new Map<string, { yes: number[]; no: number[] }>();
   for (const s of ok) {
     const k = s.lockId ?? '-';
-    const e = byLock.get(k) ?? { band: [], hand: [] };
-    (s.tags?.includes('band') ? e.band : e.hand).push(effectiveTime(s));
+    const e = byLock.get(k) ?? { yes: [], no: [] };
+    (s.tags?.includes(tag) ? e.yes : e.no).push(effectiveTime(s));
     byLock.set(k, e);
   }
   const ratios: number[] = [];
-  let nBand = 0;
-  let nHand = 0;
+  let nYes = 0;
+  let nNo = 0;
   for (const e of byLock.values())
-    if (e.band.length >= 2 && e.hand.length >= 2) {
-      ratios.push(median(e.band)! / median(e.hand)!);
-      nBand += e.band.length;
-      nHand += e.hand.length;
+    if (e.yes.length >= 2 && e.no.length >= 2) {
+      ratios.push(median(e.yes)! / median(e.no)!);
+      nYes += e.yes.length;
+      nNo += e.no.length;
     }
   const r = ratios.length ? median(ratios) : null;
   const pct = r != null ? Math.round(Math.abs(1 - r) * 100) : 0;
   const verdict =
     r == null
-      ? `Zatím ${band.length} ${plural(band.length, 'pokus', 'pokusy', 'pokusů')} s gumičkou. Až budeš mít aspoň dva s gumičkou a dva bez ní na stejném zámku, uvidíš tu, co ti jde rychleji.`
+      ? `Zatím ${marked.length} ${plural(marked.length, 'pokus', 'pokusy', 'pokusů')} ${txt.tried}. Až budeš mít aspoň dva takové a dva jiné na stejném zámku, uvidíš tu, co ti jde rychleji.`
       : pct < 5
-        ? 'S gumičkou i rukou ti to jde zhruba stejně rychle.'
+        ? `${txt.with} i ${txt.without} ti to jde zhruba stejně rychle.`
         : r < 1
-          ? `S gumičkou otevíráš typicky o ${pct} % rychleji než s napínákem v ruce.`
-          : `S gumičkou ti to trvá typicky o ${pct} % déle než s napínákem v ruce.`;
+          ? `${txt.with} otevíráš typicky o ${pct} % rychleji než ${txt.without}.`
+          : `${txt.with} ti to trvá typicky o ${pct} % déle než ${txt.without}.`;
   return (
     <Card className="mt-3 p-4">
-      <div className="flex items-baseline justify-between">
-        <span className="font-display text-[19px] font-medium text-slate-50">Gumička, nebo ruka?</span>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="font-display text-[19px] font-medium text-slate-50">{txt.title}</span>
         {r != null && (
-          <span className="font-mono text-[12px] text-slate-500">
-            {nBand} : {nHand} pokusů
+          <span className="shrink-0 font-mono text-[12px] text-slate-500">
+            {nYes} : {nNo} pokusů
           </span>
         )}
       </div>

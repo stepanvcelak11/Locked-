@@ -143,6 +143,28 @@ export const PROBLEMS: Problem[] = [
     ],
   },
   {
+    id: 'stiff-pin',
+    title: 'Jedno stavítko je strašně tuhé',
+    short: 'Pokaždé ho přemačknu',
+    icon: 'pin',
+    color: '#c2563a',
+    anim: 'overset',
+    causes: [
+      'Je poslední, kdo drží bubínek. Když jsou ostatní nastavená, celý tah napínáku jde do něj – proto je tuhé jen někdy, podle toho, kdy na něj dojdeš.',
+      'Už je přemačknuté: spodní stavítko trčí přes střižnou rovinu a nehne se vůbec. To není tuhost, ale zaseknutí.',
+      'Napínák dole (BOK) překáží a k přednímu stavítku se dostaneš jen šikmo. Tlačíš ho do boku komůrky, takže se zdá tužší, než je.',
+    ],
+    steps: [
+      'Když zbývá jen tohle stavítko, povol napínák ještě víc. S gumičkou přidrž bubínek prstem proti tahu.',
+      'Zvedej pomalu a souvisle, ne ťuknutím. Ťuk ho snadno přestřelí.',
+      'Nehne se vůbec? Povol, až cvakne dolů, a zkus to znovu lehčeji.',
+      'Dej napínák nahoru (TOK), ať na přední stavítka dosáhneš kolmo.',
+      'Zkus ho nastavit jako první, s úplně lehkým tahem, a teprve pak projeď zbytek.',
+    ],
+    tip: 'Sleduj, v jakém pořadí stavítka nastavuješ. Když je tuhé vždy jen jako poslední, je to první příčina.',
+    practice: 'simulator',
+  },
+  {
     id: 'back-pin',
     title: 'Nedosáhnu na zadní stavítko',
     short: 'Zvedám i ta přední',

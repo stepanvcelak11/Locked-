@@ -11,10 +11,12 @@ export interface SolveTag {
 
 export const SOLVE_TAGS: SolveTag[] = [
   { id: 'band', label: 'Gumička', method: true },
+  { id: 'scrub', label: 'Drhnutí', method: true },
   { id: 'clean', label: 'Šlo to hladce', good: true },
   { id: 'false-set', label: 'False set', help: 'false-set' },
   { id: 'looks-set', label: 'Přemačknuté', help: 'looks-set' },
   { id: 'drop', label: 'Padala stavítka', help: 'drop' },
+  { id: 'stiff-pin', label: 'Jedno stavítko tuhé', help: 'stiff-pin' },
   { id: 'all-stiff', label: 'Všechno tuhé', help: 'all-stiff' },
   { id: 'all-springy', label: 'Nic netuhlo', help: 'all-springy' },
   { id: 'back-pin', label: 'Zadní stavítko', help: 'back-pin' },

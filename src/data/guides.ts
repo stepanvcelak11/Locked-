@@ -132,6 +132,46 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
+    id: 'scrubbing',
+    title: 'Drhnutí hákem',
+    desc: 'Mezi hráběmi a stavítkem po stavítku',
+    minutes: 3,
+    icon: 'pick',
+    color: '#b5612a',
+    practice: 'timer',
+    steps: [
+      {
+        title: 'Co to je',
+        text: 'Místo hledání jednoho tuhého stavítka projíždíš hákem tam a zpátky a lehce ťukáš do všech. Co se usadit dá, usadí se samo. Anglicky se tomu říká scrubbing.',
+        art: 'spp',
+      },
+      {
+        title: 'Nejdřív si je osahej',
+        text: 'Projdi stavítka jedno po druhém a zjisti, jak jsou vysoko a jak pruží. Pak víš, kam až s hákem jezdit.',
+        art: 'order',
+      },
+      {
+        title: 'Velmi lehké napětí',
+        text: 'Lehčí než při otevírání stavítka po stavítku. Gumička na napínáku je tu dobrý pomocník – drží tah pořád stejný.',
+        tip: 'Bubínek se pootočil a dál nic? Povol tah a začni znovu.',
+      },
+      {
+        title: 'Rychle a jemně',
+        text: 'Hák jezdí dopředu a dozadu a přitom drobně nahoru a dolů. Na stavítka jen ťukáš, nemačkáš. Jemnost je důležitější než rychlost.',
+      },
+      {
+        title: 'Dorovnej zbytek',
+        text: 'Většinou zůstane jedno nebo dvě stavítka. Ty dorovnej klasicky po jednom – a když je některé hodně tuhé, povol napětí a zvedej pomalu.',
+        art: 'set',
+      },
+      {
+        title: 'Kde to nefunguje',
+        text: 'U spool stavítek často skončíš ve falešném otevření. Pak přejdi na stavítko po stavítku a projdi spooly s povoleným tahem.',
+        art: 'falseset',
+      },
+    ],
+  },
+  {
     id: 'spools',
     title: 'Spool a falešné otevření',
     desc: 'Jak projít prvními bezpečnostními stavítky',
